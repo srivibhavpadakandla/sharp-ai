@@ -424,7 +424,10 @@ export async function* streamGemini(env, { question, chunks, isError = false, is
     // numbers belong to sections, anything found on the web is named and linked
     // in prose. The live-data block already works this way and the model keeps
     // them apart correctly.
-    ...(env.WEB_SEARCH !== 'off' && !privateInput ? { tools: [{ google_search: {} }] } : {}),
+    // Off topic answers from the model's own knowledge. Measured: with search
+    // grounding the lite model sat silent for ~21 s before its first word on
+    // "Who wrote Romeo and Juliet?"; the search added nothing to that answer.
+    ...(env.WEB_SEARCH !== 'off' && !privateInput && !offTopic ? { tools: [{ google_search: {} }] } : {}),
     generationConfig: {
       temperature: 0.15,
       topP: 0.9,

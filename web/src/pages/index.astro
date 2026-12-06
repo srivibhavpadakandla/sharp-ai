@@ -1,14 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import SearchBox from '../components/SearchBox.tsx';
-import ScatterField from '../components/ScatterField.tsx';
 import { CATEGORIES, SEED_QUESTIONS, SITE_TAGLINE, SITE_URL } from '../lib/config';
+import HomeHero from '../components/HomeHero';
+import '../components/home.css';
 
-// These are example questions, not real ones. This grid used to render whatever
-// people had actually asked, pulled live from the answers table — which published
-// student questions on the front page. Questions are private now, so the seeded
-// list is the only thing shown here.
-
+// Example questions only. Real questions are private and never shown here.
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -21,165 +17,105 @@ const jsonLd = {
     'query-input': 'required name=search_term_string',
   },
 };
+
+const TRY = CATEGORIES.map((c) => (SEED_QUESTIONS[c.id] || [])[0]).filter(Boolean).slice(0, 3);
+
+const TOOLS = [
+  { href: '/chat', title: 'Chat with the docs', rest: 'that cites every answer', img: '/home/chat.webp' },
+  { href: '/season', title: 'The BIOBUZZ guide', rest: 'for what changed this season', img: '/home/season.webp' },
+  { href: '/cad', title: 'A CAD viewer', rest: 'that checks your robot’s size', img: '/home/cad.webp' },
+  { href: '/sources', title: 'The source explorer', rest: 'for reading the docs directly', img: '/home/sources.webp' },
+  { href: '/path', title: 'A path planner', rest: 'that writes the Pedro Pathing code', img: '' },
+];
+
+const FAQ = [
+  { q: 'Where do the answers come from?', a: 'From indexed FTC documentation: FTC Docs, REV, Game Manual 0, the SDK javadocs and sample OpModes, Chief Delphi, Pedro Pathing, Road Runner, CTRL ALT FTC and FTCLib. The sections used sit beside every answer.' },
+  { q: 'Can an answer be wrong?', a: 'Yes. Answers are model-written from the retrieved text, so check the source shown beside each one. For rules, the official Competition Manual and Team Q&A rulings at ftc.game are the authority.' },
+  { q: 'What if the docs don’t cover my question?', a: 'The reply may add general reasoning, labelled separately. It is not evidence from the sources and is not saved.' },
+  { q: 'Are my chats stored?', a: 'Only in this browser — no account and no public share page. Export a chat as Markdown, or remove it from History.' },
+  { q: 'Why are there no ads?', a: 'Game Manual 0 is published under CC BY-NC 4.0. Non-commercial means no advertising, paid tier or sponsorship for as long as the site uses it.' },
+];
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <Base
   title="Sharp AI — FTC documentation, answered"
   description="Ask a question about building, wiring or programming a FIRST Tech Challenge robot and get an answer drawn from indexed official documentation, with the source section shown next to it."
   jsonLd={jsonLd}
 >
-  <section class="hero">
-    <ScatterField client:idle />
-    <div class="wrap">
-      <p class="hero__mark rise d1">Sharp AI</p>
-      <h1 class="hero__title">
-        Ask it anything<br /><em>about your robot.</em>
-      </h1>
-      <p class="hero__lede rise d3">
-        It answers from real FTC documentation and shows you the page behind every
-        claim, reads your stack traces, plans a Pedro Pathing route and hands you
-        the Java.
-      </p>
-      <div class="hero__actions rise d4">
-        <a class="btn btn--primary" href="/chat">Ask a question</a>
-        <a class="btn" href="/season">See what's indexed</a>
-      </div>
-    </div>
-  </section>
+  <HomeHero client:load tryQuestions={TRY} />
 
-  <!-- The film plays at full size, then collapses into the chat bar as you keep
-       scrolling. Tall section, sticky stage: the scroll distance is what drives
-       the morph. -->
-  <section class="film" data-film-stage>
-    <div class="film__rail">
+  <!-- The product, up close. -->
+  <section class="sx sx--show" id="show">
     <div class="wrap">
-      <figure class="film__box" data-morph>
-        <video
-          class="film__v"
-          poster="/planner-film-poster.webp"
-          muted playsinline loop preload="none"
-          aria-label="A route being drawn on the field while the Pedro Pathing code writes itself"
-        >
-          <source src="/planner-film.mp4" type="video/mp4" />
-          <source src="/planner-film.webm" type="video/webm" />
-        </video>
-        <button type="button" class="film__toggle" data-film-toggle aria-label="Play the film">Play</button>
-
-        <a class="film__bar" data-morph-bar href="/chat" aria-label="Open the chat">
-          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8" />
-            <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
-          <span data-morph-ph>Ask it anything about FTC</span>
-          <span class="film__send" data-morph-send>
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M7 11.5V2.5M3 6.5 7 2.5l4 4" fill="none" stroke="currentColor"
-                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-        </a>
-      </figure>
-      <p class="film__cue" data-morph-cue>Keep scrolling</p>
-      <p class="film__prompt" data-morph-prompt>Now ask it something.</p>
-    </div>
-    </div>
-  </section>
-
-  <!-- Statement, then a panel that shows the thing rather than describing it.
-       The cosmos home page alternates these; the captions on the three cards
-       below read as one sentence across the row. -->
-  <section class="say">
-    <div class="wrap">
-      <h2>Every answer points at a page.</h2>
-    </div>
-  </section>
-
-  <section class="trio">
-    <div class="wrap">
-      <div class="trio__grid">
-        <article class="trio__card">
-          <div class="trio__art trio__art--a">
-            <img src="/art/tile/cat-rules.webp" alt="" loading="lazy" width="900" height="657" />
+      <h2 class="sx__center">See exactly where it came from.</h2>
+      <div class="stage">
+        <div class="win" aria-label="Example answer">
+          <div class="win__bar" aria-hidden="true"><i></i><i></i><i></i><span>sharp-ai / chat</span></div>
+          <div class="win__body">
+            <div class="demo">
+              <p class="demo__you"><span>You</span>My robot drifts left when I drive straight. What should I check?</p>
+              <div class="demo__ai">
+                <p class="demo__who"><img src="/logo.svg?v=6" alt="" width="18" height="18" /> Sharp AI</p>
+                <p>Drift on a straight drive is usually one of three things <span class="cite">1</span>:</p>
+                <ol>
+                  <li><strong>Motor direction or power scaling.</strong> One side reversed, or saturating above 1.0 <span class="cite">2</span>.</li>
+                  <li><strong>Mechanical drag.</strong> A rubbing wheel or a loose set screw on one side.</li>
+                  <li><strong>No heading correction.</strong> Use the IMU to hold heading while driving <span class="cite">3</span>.</li>
+                </ol>
+              </div>
+            </div>
+            <aside class="win__src">
+              <p class="win__h">Sources</p>
+              <ul class="demo__src" aria-label="Example sources">
+                <li><b>1</b><span>Game Manual 0</span><em>Drivetrains · Troubleshooting</em></li>
+                <li><b>2</b><span>FTC Docs</span><em>DcMotor · setDirection</em></li>
+                <li><b>3</b><span>FTC SDK</span><em>IMU · getRobotYawPitchRollAngles</em></li>
+              </ul>
+            </aside>
           </div>
-          <p>From the actual docs,</p>
-        </article>
-        <article class="trio__card">
-          <div class="trio__art trio__art--b">
-            <img src="/art/tile/cat-programming.webp" alt="" loading="lazy" width="900" height="657" />
-          </div>
-          <p>with the section it came from,</p>
-        </article>
-        <article class="trio__card">
-          <div class="trio__art trio__art--c">
-            <span class="trio__refusal">Nothing in the index covers that.</span>
-          </div>
-          <p>or it tells you it doesn’t know.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="say">
-    <div class="wrap">
-      <h2>Draw a path. Take the Java.</h2>
-    </div>
-  </section>
-
-  <section class="panel reveal">
-    <div class="wrap">
-      <a class="panel__box" href="/path">
-        <svg class="panel__field" viewBox="0 0 144 144" role="img" aria-label="A Pedro Pathing route drawn across the field">
-          <rect x="0" y="0" width="144" height="144" rx="3" class="pf-bg" />
-          <g class="pf-grid">
-            <line x1="24" y1="0" x2="24" y2="144" /><line x1="48" y1="0" x2="48" y2="144" />
-            <line x1="72" y1="0" x2="72" y2="144" /><line x1="96" y1="0" x2="96" y2="144" />
-            <line x1="120" y1="0" x2="120" y2="144" />
-            <line x1="0" y1="24" x2="144" y2="24" /><line x1="0" y1="48" x2="144" y2="48" />
-            <line x1="0" y1="72" x2="144" y2="72" /><line x1="0" y1="96" x2="144" y2="96" />
-            <line x1="0" y1="120" x2="144" y2="120" />
-          </g>
-          <path class="pf-path" d="M 22 84 L 60 58 Q 86 46 112 82" />
-          <rect class="pf-bot" x="-8" y="-8" width="16" height="16" rx="2" />
-          <circle class="pf-pt" cx="22" cy="84" r="3.2" />
-          <circle class="pf-pt" cx="60" cy="58" r="3.2" />
-          <circle class="pf-pt" cx="112" cy="82" r="3.2" />
-        </svg>
-        <div class="panel__copy">
-          <h3>Path planner</h3>
-          <p>
-            Drag waypoints on a 144&quot; field, watch the robot run the route, and copy
-            out a PathChain that uses the real BezierLine, BezierCurve and heading
-            interpolation calls. It flags the degenerate control points Pedro’s own
-            docs warn about.
-          </p>
-          <span class="panel__go">Open the planner</span>
         </div>
-      </a>
+      </div>
     </div>
   </section>
 
-  <hr class="rule" />
-
-  <section id="browse" class="browse">
+  <!-- Tools, as a gallery -->
+  <section class="sx" id="tools">
     <div class="wrap">
-      <div class="browse__head">
-        <h2>Browse by system</h2>
-        <p>Example questions, grouped by the part of the robot they are about.</p>
-      </div>
+      <h2>What you can do.</h2>
+      <ul class="gal">
+        {TOOLS.map((t, i) => (
+          <li class:list={[{ 'gal--wide': i === 0 }]}>
+            <a href={t.href}>
+              <div class="gal__pic">
+                {t.img
+                  ? <img src={t.img} alt="" width="960" height="600" loading="lazy" />
+                  : <svg class="gal__path" viewBox="0 0 144 90" aria-hidden="true"><path d="M 14 76 C 30 30, 62 64, 72 40 S 110 8, 130 18" /><rect x="10" y="72" width="8" height="8" /><rect x="68" y="36" width="8" height="8" /><rect x="126" y="14" width="8" height="8" /></svg>}
+              </div>
+              <p><b>{t.title}</b> {t.rest}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
 
-      <div class="grid">
-        {CATEGORIES.map((cat) => {
+  <!-- Start here -->
+  <section class="sx" id="start">
+    <div class="wrap">
+      <h2>Questions teams ask.</h2>
+      <p class="sx__sub">Tap one to see the answer and its sources.</p>
+      <div class="start">
+        {CATEGORIES.map((cat, i) => {
           const seeds = (SEED_QUESTIONS[cat.id] || []).slice(0, 3);
           return (
-            <article class="cell">
-              <header class="cell__head">
+            <article class="start__cat">
+              <header>
+                <span class="label label--line">{pad(i + 1)}</span>
                 <h3>{cat.label}</h3>
-                <span class="cell__n">{seeds.length}</span>
+                <p>{cat.blurb}</p>
               </header>
-              <p class="cell__blurb">{cat.blurb}</p>
-              <ul class="cell__list">
-                {seeds.map((q) => (
-                  <li><a href={`/ask?q=${encodeURIComponent(q)}`}>{q}</a></li>
-                ))}
+              <ul>
+                {seeds.map((q) => <li><a href={`/ask?q=${encodeURIComponent(q)}`}><span>{q}</span><i aria-hidden="true">↗</i></a></li>)}
               </ul>
             </article>
           );
@@ -188,302 +124,22 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="how">
-    <div class="wrap">
-      <div class="how__grid">
-        <div>
-          <p class="eyebrow">How it works</p>
-          <h2 class="how__title">What happens when you ask</h2>
-        </div>
-        <ol class="how__steps">
-          <li>
-            Your question runs through a keyword search and a semantic search at
-            the same time, and the two lists of results get merged.
-          </li>
-          <li>
-            If nothing in the docs really matches, you get told that. The check
-            runs on the search scores, before any model is called.
-          </li>
-          <li>
-            The model only ever sees the sections that came back. It has to say
-            where each claim came from, and it is told not to invent part
-            numbers, gear ratios or rule numbers. The sections it used sit next
-            to the answer, so you can check it.
-          </li>
-        </ol>
+  <!-- FAQ -->
+  <section class="sx" id="faq">
+    <div class="wrap faq">
+      <div>
+        <h2>About the answers.</h2>
+        <p class="sx__sub">The full story is on the <a href="/about">About page</a>.</p>
+      </div>
+      <div class="faq__list">
+        {FAQ.map((f, i) => (
+          <details>
+            <summary><span class="faq__n">{pad(i + 1)}</span>{f.q}<i aria-hidden="true">+</i></summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
       </div>
     </div>
   </section>
 </Base>
 
-<script>
-  // The film collapsing into the chat bar, scrubbed by scroll position rather
-  // than played on a timer, so the user drives it.
-  //
-  // One scroll-linked value feeds an explicit paint(), instead of several
-  // timeline tracks at hand-placed offsets: with tracks the morph finished in
-  // the first third of the section and the remaining 150vh scrolled past a
-  // frozen bar.
-  import { animate, onScroll, eases, utils } from 'animejs';
-
-  const stage = document.querySelector('[data-film-stage]');
-  const box = document.querySelector('[data-morph]');
-  const bar = document.querySelector('[data-morph-bar]');
-  const send = document.querySelector('[data-morph-send]');
-  const cue = document.querySelector('[data-morph-cue]');
-  const prompt = document.querySelector('[data-morph-prompt]');
-  const video = document.querySelector('.film__v');
-  const toggle = document.querySelector('[data-film-toggle]');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (stage && box && bar && !reduced) {
-    let full = { w: 0, h: 0 };
-    let target = { w: 0, h: 60 };
-
-    /** Progress within [a,b], 0 outside it. */
-    const span = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
-    const mix = (from, to, t) => from + (to - from) * t;
-
-    // Every beat finishes by p 0.84, not 0.96. `is-bar` is what makes the bar a
-    // clickable link, and at the old thresholds it switched on in the last 5% of
-    // the scrub — about 30px of scroll, so the CTA at the end of the sequence was
-    // barely reachable, and once the stage got shorter it stopped latching at
-    // rest at all. Ending early leaves the last ~16% as a settled, clickable bar.
-    const paint = (p) => {
-      const morph = eases.inOut(2)(span(p, 0.22, 0.68));
-      box.classList.toggle('is-morphing', p > 0.22);
-      box.classList.toggle('is-bar', p > 0.80);
-
-      box.style.width = mix(full.w, target.w, morph) + 'px';
-      box.style.height = mix(full.h, target.h, morph) + 'px';
-      box.style.borderRadius = mix(32, 999, morph) + 'px';
-
-      const fade = span(p, 0.52, 0.68);
-      if (video) {
-        video.style.opacity = String(1 - fade);
-        if (fade > 0.5 && !video.paused) video.pause();
-      }
-      if (toggle) toggle.style.opacity = String(1 - span(p, 0.22, 0.36));
-      if (cue) {
-        cue.style.opacity = String(1 - span(p, 0.14, 0.26));
-        cue.style.transform = `translateY(${-8 * span(p, 0.14, 0.26)}px)`;
-      }
-      bar.style.opacity = String(eases.out(2)(span(p, 0.60, 0.76)));
-      if (prompt) {
-        const pr = eases.out(2)(span(p, 0.66, 0.82));
-        prompt.style.opacity = String(pr);
-        prompt.style.transform = `translateY(${(1 - pr) * 14}px)`;
-      }
-      if (send) {
-        const s = eases.outBack(1.7)(span(p, 0.68, 0.84));
-        send.style.transform = `scale(${mix(0.3, 1, s)})`;
-      }
-    };
-
-    const measure = () => {
-      // Clear the animated values first, or a resize measures whatever the last
-      // frame left behind instead of the real resting layout.
-      box.style.width = '';
-      box.style.height = '';
-      box.style.borderRadius = '';
-      box.classList.remove('is-morphing', 'is-bar');
-      const r = box.getBoundingClientRect();
-      full = { w: r.width, h: r.height };
-      target = { w: Math.min(560, window.innerWidth * 0.86), h: 60 };
-    };
-
-    const state = { p: 0 };
-    measure();
-
-    animate(state, {
-      p: 1,
-      duration: 1000,
-      ease: 'linear',
-      autoplay: onScroll({
-        target: stage,
-        enter: 'top top',
-        leave: 'bottom bottom',
-        sync: 0.4,
-      }),
-      onUpdate: () => paint(state.p),
-    });
-
-    // Width only: a mobile URL bar collapsing changes height on every scroll,
-    // and re-measuring mid-morph would read the animated size as the resting one.
-    let lastW = window.innerWidth;
-    addEventListener('resize', () => {
-      if (window.innerWidth === lastW) return;
-      lastW = window.innerWidth;
-      const p = state.p;
-      measure();
-      paint(p);
-    });
-  }
-</script>
-
-<script>
-  // The little field on the planner card runs its own route: the line draws
-  // itself, then the robot drives it, turning to follow the curve.
-  import { animate, createTimeline, createDrawable, createMotionPath, stagger, utils } from 'animejs';
-
-  const card = document.querySelector('.panel__field');
-  if (card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let tl = null;
-
-    const start = () => {
-      if (tl) return;
-      // Park it on the start of the route and keep it hidden. Left at its
-      // untransformed origin it flashed as a green square in the top-left
-      // corner during the gap between fading in and the motion starting.
-      utils.set('.pf-bot', { translateX: 22, translateY: 84, opacity: 0 });
-
-      tl = createTimeline({ loop: true, defaults: { ease: 'inOut(2)' } });
-      tl
-        .add(createDrawable('.pf-path'), { draw: ['0 0', '0 1'], duration: 1100, ease: 'out(2)' }, 0)
-        .add('.pf-pt', { scale: [0, 1], delay: stagger(120), duration: 420, ease: 'out(3)' }, 200)
-        .add('.pf-bot', { opacity: [0, 1], duration: 240 }, 1000)
-        .add('.pf-bot', {
-          ...createMotionPath('.pf-path'),
-          duration: 2600,
-          ease: 'inOut(2)',
-        }, 1000)
-        // Hold at the far end, then fade out so the loop restarts cleanly
-        // instead of snapping the robot back to the start.
-        .add('.pf-bot', { opacity: [1, 0], duration: 400 }, 4000)
-        .add(createDrawable('.pf-path'), { draw: ['1 1'], duration: 500, ease: 'in(2)' }, 4100);
-    };
-
-    // Only while the card is on screen — this loops forever otherwise.
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) { start(); tl?.play(); }
-        else tl?.pause();
-      }
-    }, { threshold: 0.2 });
-    io.observe(card);
-  }
-</script>
-
-<script>
-  // Entrances. Words for the headlines, a stagger for the card rows.
-  import { animate, stagger, split, utils } from 'animejs';
-
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (!reduced) {
-    /** Split a heading into words and lift them in. */
-    const words = (el, opts = {}) => {
-      // accessible keeps the original text for screen readers; without it a
-      // split headline reads as a pile of loose spans.
-      const s = split(el, { words: true, chars: false, accessible: true });
-      return animate(s.words, {
-        opacity: [0, 1],
-        y: [26, 0],
-        delay: stagger(52),
-        duration: 850,
-        ease: 'out(3)',
-        ...opts,
-      });
-    };
-
-    // The hero headline is NOT split. Its last line is a gradient <em> that
-    // paints via background-clip:text, and the splitter puts inline-block word
-    // spans inside it — an inline-block child breaks the clip, so the line took
-    // up a full row and rendered nothing. It animates as one element instead;
-    // the statement headlines below carry no gradient and still split.
-    const title = document.querySelector('.hero__title');
-    if (title) {
-      animate(title, {
-        opacity: [0, 1],
-        y: [26, 0],
-        duration: 900,
-        ease: 'out(3)',
-        // The scattered plates measure themselves against the copy, so they
-        // re-measure once it has settled rather than mid-flight.
-        onComplete: () => dispatchEvent(new Event('resize')),
-      });
-    }
-
-    // Split and hide up front. Left visible, a card would be on screen at full
-    // opacity and then blink out the moment its observer fired.
-    const splits = new Map();
-    document.querySelectorAll('.say h2').forEach((h) => {
-      const s = split(h, { words: true, chars: false, accessible: true });
-      utils.set(s.words, { opacity: 0 });
-      splits.set(h, s);
-    });
-    utils.set(document.querySelectorAll('.trio__card'), { opacity: 0 });
-
-    // Statement headlines and card rows, once each as they come into view.
-    const seen = new WeakSet();
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting || seen.has(e.target)) continue;
-        seen.add(e.target);
-        io.unobserve(e.target);
-
-        if (e.target.matches('.say h2')) {
-          const sp = splits.get(e.target);
-          if (sp) {
-            animate(sp.words, {
-              opacity: [0, 1], y: [26, 0],
-              delay: stagger(52), duration: 850, ease: 'out(3)',
-            });
-          }
-          continue;
-        }
-
-        const cards = e.target.querySelectorAll('.trio__card');
-        if (cards.length) {
-          animate(cards, {
-            opacity: [0, 1],
-            y: [34, 0],
-            scale: [0.965, 1],
-            delay: stagger(110),
-            duration: 900,
-            ease: 'out(3)',
-          });
-        }
-      }
-    }, { threshold: 0.25, rootMargin: '0px 0px -8% 0px' });
-
-    document.querySelectorAll('.say h2, .trio').forEach((el) => io.observe(el));
-  }
-</script>
-
-<script>
-  // Reveal on scroll. Everything starts visible in the markup and is only
-  // hidden once this runs, so a failed script or a no-JS reader still gets the
-  // whole page rather than a blank one.
-  const items = document.querySelectorAll('.reveal');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduced && 'IntersectionObserver' in window) {
-    items.forEach((el) => el.classList.add('reveal--armed'));
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add('reveal--in');
-        io.unobserve(e.target);
-      }
-    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
-    items.forEach((el) => io.observe(el));
-  }
-
-  // The film only plays while it is on screen: a looping video running behind
-  // three screens of scroll is wasted battery on a laptop in the pits.
-  const film = document.querySelector('[data-film-toggle]');
-  const video = document.querySelector('.film__v');
-  if (film && video) {
-    let wanted = !reduced;
-    const sync = () => {
-      const visible = video.getBoundingClientRect().top < innerHeight && video.getBoundingClientRect().bottom > 0;
-      if (wanted && visible) video.play().catch(() => {});
-      else video.pause();
-      film.textContent = wanted ? 'Pause' : 'Play';
-      film.setAttribute('aria-label', wanted ? 'Pause the film' : 'Play the film');
-    };
-    film.addEventListener('click', () => { wanted = !wanted; sync(); });
-    addEventListener('scroll', sync, { passive: true });
-    sync();
-  }
-</script>

@@ -1,101 +1,227 @@
-.cad { display: flex; flex-direction: column; gap: 0.9rem; }
+/* CAD viewer — Liquid Glass.
+   The WebGL canvas is transparent, so the glass panel it sits in is the
+   backdrop: the ambient light field shows through the frost, and the scene
+   only supplies the model, the floor grid and the light on them. */
+
+.cad { display: flex; flex-direction: column; gap: 1rem; }
+
+/* --- stage --------------------------------------------------------------- */
 
 .cad__stage {
-  position: relative;
   aspect-ratio: 16 / 10;
   min-height: 22rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-lg);
-  background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
-    var(--paper-sunk);
+  max-height: 78vh;
+  width: 100%;
+  border-radius: var(--r-xl);
+  background: var(--glass-bg-solid);
   overflow: hidden;
   cursor: grab;
 }
 .cad__stage:active { cursor: grabbing; }
-.cad__stage canvas { display: block; width: 100%; height: 100%; }
-.cad__stage--drop { border-color: var(--accent); }
+.cad__stage canvas { position: relative; z-index: 0; display: block; width: 100%; height: 100%; }
 
 .cad__hud {
-  position: absolute; top: 0.85rem; left: 0.95rem; z-index: 2;
+  position: absolute; top: 1rem; left: 1rem; z-index: 2;
   display: flex; flex-direction: column; gap: 0.1rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--r-md);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   pointer-events: none;
 }
-.cad__hud strong { font-size: 0.92rem; color: var(--ink); }
-.cad__hud span { font-family: var(--type-mono); font-size: 0.74rem; color: var(--ink-3); }
-
-.cad__busy, .cad__drophint {
-  position: absolute; inset: auto 0 1rem; z-index: 2; margin: 0;
-  text-align: center; font-size: 0.86rem; color: var(--ink-2); pointer-events: none;
+.cad__hud strong {
+  font-size: 0.9rem; font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.cad__drophint { color: var(--accent); }
+.cad__hud span { font-family: var(--type-mono); font-size: 0.74rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.cad__busy, .cad__dropcue {
+  position: absolute; left: 50%; bottom: 1rem; z-index: 2; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  margin: 0; padding: 0.5rem 1rem;
+  max-width: calc(100% - 2rem);
+  border-radius: var(--r-pill);
+  font-size: 0.82rem; color: var(--ink-2); white-space: nowrap;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  pointer-events: none;
+}
+.cad__dropcue code { font-size: 0.92em; color: var(--ink); }
+
+/* The drop target: a dashed inner ring and a call to action, shown while a
+   file is being dragged over the view. */
+.cad__dropzone {
+  position: absolute; inset: 0.85rem; z-index: 3;
+  display: grid; place-content: center; justify-items: center; gap: 0.35rem;
+  text-align: center;
+  border-radius: calc(var(--r-xl) - 0.85rem);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--accent);
+  opacity: 0; transform: scale(0.985);
+  transition: opacity 0.25s var(--ease), transform 0.45s var(--spring);
+  pointer-events: none;
+}
+.cad__dropzone strong { font-size: 1.15rem; font-weight: 650; color: var(--ink); letter-spacing: -0.02em; }
+.cad__dropzone span { font-size: 0.85rem; color: var(--ink-3); }
+.cad__stage--drop .cad__dropzone { opacity: 1; transform: none; }
 
 .cad__error {
-  margin: 0; padding: 0.6rem 0.8rem; font-size: 0.87rem;
-  border: 1px solid var(--rule-strong); border-left: 2px solid var(--accent);
-  color: var(--ink-2);
+  margin: 0; padding: 0.75rem 1.1rem;
+  border-radius: var(--r-md);
+  font-size: 0.88rem; color: var(--ink);
+  background: var(--warn-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent);
 }
 
-.cad__bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.cad__bar button, .cad__pick {
-  font: inherit; font-size: 0.85rem; cursor: pointer;
-  padding: 0.35rem 0.8rem; border-radius: var(--r-pill);
-  border: 1px solid var(--rule-strong); background: transparent; color: var(--ink-2);
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+/* --- toolbar: one glass capsule of pill buttons --------------------------- */
+
+.cad__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.35rem;
+  border-radius: var(--r-pill);
 }
-.cad__bar button:hover, .cad__pick:hover { color: var(--accent); border-color: var(--accent); }
+.cad__pick { position: relative; min-height: 2.5rem; padding: 0 1.1rem; font-size: 0.88rem; }
 .cad__pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.cad__pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cad__pick:focus-within { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
-.cad__note { font-size: 0.84rem; color: var(--ink-3); max-width: 62ch; margin: 0; }
-.cad__note code {
-  font-family: var(--type-mono); font-size: 0.92em;
-  color: var(--ink-2); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.25em;
+.cad__sep { width: 1px; height: 1.4rem; margin: 0 0.25rem; background: var(--rule-strong); }
+
+.cad__tool {
+  min-height: 2.5rem; padding: 0 0.95rem;
+  border: 0; border-radius: var(--r-pill);
+  font-size: 0.86rem; font-weight: 540; color: var(--ink-2);
+  background: transparent; cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.25s var(--ease), transform 0.35s var(--spring);
+  -webkit-tap-highlight-color: transparent;
+}
+.cad__tool:hover { color: var(--ink); background: var(--glass-bg-strong); }
+.cad__tool:active { transform: scale(0.95); }
+.cad__tool[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--glass-bg-strong);
+  box-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-@media (prefers-reduced-motion: reduce) { .cad__stage { cursor: default; } }
+/* --- lower row: sizing check + how-to ------------------------------------ */
 
-/* --- sizing check --------------------------------------------------------- */
-.cad__check { border: 1px solid var(--rule); border-radius: var(--r-md); padding: 0.9rem 1rem; }
-.cad__check header { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.7rem; }
-.cad__check h2 { font-size: 0.95rem; margin: 0; }
+.cad__lower {
+  display: grid; gap: 1rem;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  margin-top: 0.5rem;
+}
+.cad__lower > :only-child { grid-column: 1 / -1; }
+@media (max-width: 62rem) { .cad__lower { grid-template-columns: minmax(0, 1fr); } }
+
+.cad__check, .cad__help { padding: clamp(1.1rem, 2.4vw, 1.5rem); border-radius: var(--r-lg); }
+.cad__check h2, .cad__help h2 { font-size: 1.05rem; letter-spacing: -0.02em; margin: 0; }
+
+.cad__check header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; margin-bottom: 1rem; }
 .cad__verdict {
-  font-family: var(--type-mono); font-size: 0.7rem; letter-spacing: 0.04em;
-  text-transform: uppercase; border-radius: 999px; padding: 0.1rem 0.55rem;
-  border: 1px solid currentColor;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--r-pill);
+  font-size: 0.74rem; font-weight: 650; letter-spacing: 0.02em;
 }
-.cad__verdict--ok { color: var(--accent); }
-.cad__verdict--bad { color: var(--warn); }
-
-.cad__check table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
-.cad__check th {
-  text-align: left; font-weight: 500; font-size: 0.7rem; letter-spacing: 0.05em;
-  text-transform: uppercase; color: var(--ink-3); padding-bottom: 0.35rem;
-}
-.cad__check td { padding: 0.28rem 0.6rem 0.28rem 0; border-top: 1px solid var(--rule); font-family: var(--type-mono); }
-.cad__check td:first-child { font-family: var(--type-sans); }
-.cad__row--bad td { color: var(--warn); }
-.cad__check input {
-  width: 5rem; font: inherit; font-family: var(--type-mono);
-  background: transparent; color: inherit;
-  border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 0.05rem 0.35rem;
-}
-.cad__check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.cad__prov { font-size: 0.78rem; color: var(--ink-3); margin: 0.75rem 0 0; max-width: 70ch; }
-.cad__prov a { color: var(--accent); }
+.cad__verdict::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; }
+.cad__verdict--ok { color: var(--accent); background: var(--accent-wash); }
+.cad__verdict--bad { color: var(--warn); background: var(--warn-wash); }
 
 /* Which rule the loaded model is judged against. A robot has two legal sizes
    now that R105 carries numbers, so this is a real choice rather than a view
-   option — it is styled as a segmented control, not as two loose buttons. */
-.cad__phase { display: flex; gap: 0; margin-left: auto; }
-.cad__phase button {
-  font-family: var(--type-mono); font-size: 0.68rem; letter-spacing: 0.04em;
-  text-transform: uppercase; padding: 0.2rem 0.6rem; cursor: pointer;
-  color: var(--ink-3); background: none;
-  border: 1px solid var(--rule);
+   option — styled as a segmented control, not as two loose buttons. */
+.cad__phase {
+  display: inline-flex; margin-left: auto; padding: 0.2rem; gap: 0.15rem;
+  border-radius: var(--r-pill);
+  background: var(--glass-lo);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.cad__phase button:first-child { border-radius: 999px 0 0 999px; }
-.cad__phase button:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
-.cad__phase button[aria-pressed='true'] { color: var(--ink-1); border-color: currentColor; }
-.cad__phase button:hover { color: var(--ink-1); }
-.cad__phase button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cad__phase button {
+  min-height: 2.1rem; padding: 0 0.85rem;
+  border: 0; border-radius: var(--r-pill);
+  font-size: 0.8rem; font-weight: 560; color: var(--ink-3);
+  background: none; cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.25s var(--ease);
+}
+.cad__phase button:hover { color: var(--ink); }
+.cad__phase button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--glass-bg-strong);
+  box-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+.cad__tablewrap { overflow-x: auto; margin: 0 -0.25rem; padding: 0 0.25rem; }
+.cad__check table { width: 100%; border-collapse: collapse; font-size: 0.87rem; font-variant-numeric: tabular-nums; }
+.cad__check th {
+  text-align: left; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-3); padding: 0 0.75rem 0.5rem 0;
+}
+.cad__check td {
+  padding: 0.5rem 0.75rem 0.5rem 0; border-top: 1px solid var(--rule);
+  font-family: var(--type-mono); font-size: 0.84rem; color: var(--ink-2); white-space: nowrap;
+}
+.cad__check td:first-child { font-family: var(--type-sans); font-size: 0.87rem; color: var(--ink); }
+.cad__check tr.cad__row--bad td { color: var(--warn); }
+.cad__check input {
+  width: 5.5rem; min-height: 2.1rem; padding: 0 0.6rem;
+  font: inherit; font-family: var(--type-mono);
+  color: var(--ink); background: var(--glass-lo);
+  border: 0; border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+.cad__check input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.cad__prov { font-size: 0.8rem; line-height: 1.55; color: var(--ink-3); margin: 1rem 0 0; }
+.cad__prov strong { color: var(--ink-2); font-weight: 600; }
+.cad__prov a { color: var(--accent); white-space: nowrap; }
+.cad__prov a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.cad__help h2 { margin-bottom: 0.85rem; }
+.cad__help ol { margin: 0 0 1rem; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 0.7rem; }
+.cad__help li {
+  counter-increment: step;
+  display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.7rem; align-items: start;
+  font-size: 0.9rem; line-height: 1.5; color: var(--ink-2);
+}
+.cad__help li::before {
+  content: counter(step);
+  display: grid; place-items: center;
+  width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  font-size: 0.75rem; font-weight: 650; color: var(--ink);
+  background: var(--glass-bg-strong);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+.cad__help strong { color: var(--ink); font-weight: 600; }
+.cad__help p { margin: 0; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.84rem; line-height: 1.55; color: var(--ink-3); }
+.cad__help code, .cad__dropcue code {
+  font-family: var(--type-mono);
+  padding: 0.08em 0.38em; border-radius: var(--r-sm);
+  background: var(--glass-bg-strong); box-shadow: inset 0 0 0 1px var(--rule);
+}
+.cad__help code { font-size: 0.88em; color: var(--ink-2); }
+
+/* --- phones -------------------------------------------------------------- */
+
+@media (max-width: 46rem) {
+  .cad__stage { aspect-ratio: 4 / 5; min-height: 20rem; max-height: 70vh; border-radius: var(--r-lg); }
+  .cad__dropzone { border-radius: calc(var(--r-lg) - 0.85rem); }
+  .cad__dropcue { display: none; }      /* no drag and drop on a phone */
+  .cad__hud { top: 0.75rem; left: 0.75rem; max-width: calc(100% - 1.5rem); }
+  .cad__bar { align-self: stretch; border-radius: var(--r-lg); }
+  .cad__pick { flex: 1 0 100%; }
+  .cad__bar .cad__sep { display: none; }
+  .cad__tool { flex: 1 1 auto; }
+  .cad__phase { margin-left: 0; width: 100%; }
+  .cad__phase button { flex: 1; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .cad__stage { cursor: default; } }

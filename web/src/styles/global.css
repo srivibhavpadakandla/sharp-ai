@@ -1,1047 +1,565 @@
 /* ===========================================================================
-   Sharp AI — design system
+   Sharp AI — Tile design system
 
-   Warm off-white paper, editorial serif for anything that speaks, a warm
-   grotesque for anything that explains, and exactly one accent. Structure is
-   drawn with hairlines, never with shadows. Motion is used once per view, on
-   arrival, and then gets out of the way.
+   Soft-cornered cards on a dark ground, headlines in two tones (the main
+   line in ink, the second in grey) and flat, bright brand tiles — blue,
+   cyan, green, lime — that each page wears as its header. Mono type is
+   kept for code only.
+
+   Type is self-hosted (Archivo variable with its width axis, JetBrains Mono),
+   so there is no third-party font request.
    =========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hanken+Grotesk:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 :root {
   color-scheme: dark;
-  /* Near-black ground with the logo's blue-to-green gradient. The previous
-     warm cream read as clinical rather than as a robotics tool. */
-  --paper:        #0b0e12;
-  --paper-sunk:   #11161c;
-  --paper-raised: #171d25;
 
-  /* Ink, inverted for a dark ground. Contrast-checked against --paper:
-     ink 16.1:1, ink-2 8.4:1, ink-3 4.8:1, ink-4 3.3:1. */
-  --ink:      #e9eef4;
-  --ink-2:    #aab6c3;
-  --ink-3:    #7f8d9b;
-  --ink-4:    #626f7c;
+  /* Ground */
+  --paper:        #000000;
+  --paper-sunk:   #07090c;
+  --paper-raised: #0f1216;
 
-  --rule:        #1e252e;
-  --rule-strong: #2c3641;
+  /* Ink — contrast against --paper: 21:1, 12:1, 6.6:1, 3.5:1 */
+  --ink:   #ffffff;
+  --ink-2: #c4cad1;
+  --ink-3: #8b939d;
+  --ink-4: #5d646d;
 
-  /* Accent taken from the logo's green, which reads better than the blue on a
-     dark ground and stays legible as small text. */
+  --rule:        rgba(255, 255, 255, 0.14);
+  --rule-strong: rgba(255, 255, 255, 0.34);
+
+  /* Brand */
+  --blue:  #4a90e2;
+  --cyan:  #4fc3e8;
+  --green: #6edb9a;
+  --lime:  #9be870;
   --accent:      #6edb9a;
   --accent-deep: #4fc38a;
-  --accent-wash: rgba(110, 219, 154, 0.10);
+  --accent-wash: rgba(110, 219, 154, 0.12);
+  --warn:      #ff9f7a;
+  --warn-wash: rgba(255, 159, 122, 0.12);
 
-  /* The only warm colour on the site, and it means one thing: a check failed.
-     Never decorative — if it is warm, something is wrong. */
-  --warn:      #e08b6b;
-  --warn-wash: rgba(224, 139, 107, 0.12);
+  --grad-warm: var(--green); /* flat: the old gradient read as generic */
+  --grad-soft: linear-gradient(100deg, rgba(74,144,226,.22), rgba(79,195,232,.16) 40%, rgba(110,219,154,.16) 72%, rgba(155,232,112,.18));
+  --on-grad: #000000;
 
-  /* The logo gradient. Blue through cyan into green, used for the wordmark,
-     emphasis type, buttons and the ambient wash. Named "warm" from an earlier
-     palette that no longer exists; it is the site's one gradient. Anything
-     drawing its own is a bug — the composer border was doing exactly that. */
-  --grad-warm: linear-gradient(112deg, #4a90e2 0%, #4fc3e8 34%, #6edb9a 68%, #9be870 100%);
-  --grad-soft: linear-gradient(112deg,
-      rgba(74, 144, 226, 0.20) 0%,
-      rgba(79, 195, 232, 0.16) 34%,
-      rgba(110, 219, 154, 0.16) 68%,
-      rgba(155, 232, 112, 0.18) 100%);
-  --grad-veil: radial-gradient(105% 70% at 12% -8%, rgba(74, 144, 226, 0.30), transparent 58%),
-               radial-gradient(85% 62% at 78% -4%, rgba(110, 219, 154, 0.24), transparent 56%),
-               radial-gradient(70% 55% at 48% 2%, rgba(79, 195, 232, 0.18), transparent 60%);
+  /* Surfaces. The names are kept from the glass system so every component
+     follows; they are now flat panels with a hairline edge. */
+  --glass-bg:        var(--paper-raised);
+  --glass-bg-strong: var(--paper-sunk);
+  --glass-bg-solid:  var(--paper);
+  --glass-edge:      var(--rule-strong);
+  --glass-hi:        var(--rule-strong);
+  --glass-lo:        rgba(255, 255, 255, 0.05);
+  --glass-blur:      none;
+  --glass-shadow:    0 0 0 1px var(--rule);
 
-  /* Text that sits on the gradient. The gradient is the brand and does not
-     change between themes, so neither does this. */
-  --on-grad: #08121a;
+  --hairline:      var(--rule);
+  --hairline-soft: rgba(255, 255, 255, 0.05);
+  --plate: #07090c;
 
-  /* Hairlines drawn over artwork rather than over paper. */
-  --hairline:      rgba(255, 255, 255, 0.12);
-  --hairline-soft: rgba(255, 255, 255, 0.035);
-
-  /* The ground the technical drawings are printed on. */
-  --plate: #16233f;
-
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
   --r-pill: 999px;
+  --lift: 0 1.5rem 4rem -1.5rem rgba(0, 0, 0, .55), 0 0 0 1px var(--rule);
+  --cream: #f2f0ea;
 
-  /* Cosmos sets its display face in cosmosOracle, a licensed custom cut of ABC
-     Oracle that is self-hosted and cannot be reused here. Space Grotesk is the
-     closest freely licensed match for the same squared bowls, flat terminals
-     and low contrast. */
-  --type-serif: 'Space Grotesk', 'Helvetica Neue', Helvetica, sans-serif;
-  --type-sans:  'Hanken Grotesk', 'Helvetica Neue', Helvetica, sans-serif;
-  --type-mono:  'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --type-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --type-sans:    'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --type-mono:    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --type-serif: var(--type-display);
 
-  --measure: 34rem;
-  --gutter: clamp(1.25rem, 4vw, 3.5rem);
-  --ease: cubic-bezier(0.22, 0.61, 0.24, 1);
+  --measure: 40rem;
+  --gutter: clamp(1rem, 2.6vw, 2.25rem);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --header-h: 4rem;
+  --header-h: 4.25rem;
 }
 
-
-/* ---------------------------------------------------------------------------
-   Light.
-
-   Not the dark palette with its numbers flipped: the accent green that carries
-   a dark ground is 1.7:1 on white and unreadable, so light gets its own darker
-   green. The gradient is the brand and is identical in both.
-   --------------------------------------------------------------------------- */
-/* The light values, defined once. Both mappings below point at these, so the
-   themed and the no-JS paths cannot drift apart the way hand-copied palettes do. */
+/* Light — the same two values, swapped. */
 :root {
-  --l-paper: #f7f5f0;
-  --l-paper-sunk: #efece4;
-  --l-paper-raised: #ffffff;
-  --l-ink: #12171d;
-  --l-ink-2: #46515c;
-  --l-ink-3: #6d7883;
-  --l-ink-4: #8b949d;
-  --l-rule: #e3ded4;
-  --l-rule-strong: #cec7ba;
-  --l-accent: #0b7a49;
-  --l-accent-deep: #08603a;
-  --l-accent-wash: rgba(11, 122, 73, 0.09);
+  --l-paper: #e9eaec;
+  --l-paper-sunk: #dfe1e4;
+  --l-paper-raised: #f4f5f6;
+  --l-ink: #000000;
+  --l-ink-2: #2c3238;
+  --l-ink-3: #5a626b;
+  --l-ink-4: #868d95;
+  --l-rule: rgba(0, 0, 0, 0.14);
+  --l-rule-strong: rgba(0, 0, 0, 0.38);
+  --l-accent: #0a7444;
+  --l-accent-deep: #075a35;
+  --l-accent-wash: rgba(10, 116, 68, 0.10);
   --l-warn: #b0522c;
   --l-warn-wash: rgba(176, 82, 44, 0.10);
-  --l-grad-soft: linear-gradient(112deg,
-      rgba(74, 144, 226, 0.16) 0%, rgba(79, 195, 232, 0.13) 34%,
-      rgba(110, 219, 154, 0.14) 68%, rgba(155, 232, 112, 0.16) 100%);
-  --l-grad-veil: radial-gradient(105% 70% at 12% -8%, rgba(74, 144, 226, 0.16), transparent 58%),
-               radial-gradient(85% 62% at 78% -4%, rgba(110, 219, 154, 0.14), transparent 56%),
-               radial-gradient(70% 55% at 48% 2%, rgba(79, 195, 232, 0.10), transparent 60%);
-  --l-hairline: rgba(18, 23, 29, 0.14);
-  --l-hairline-soft: rgba(18, 23, 29, 0.04);
-  --l-plate: #eef1f6;
+  --l-glass-lo: rgba(0, 0, 0, 0.05);
+  --l-hairline-soft: rgba(0, 0, 0, 0.05);
+  --l-plate: #dfe1e4;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --paper: var(--l-paper);
-  --paper-sunk: var(--l-paper-sunk);
-  --paper-raised: var(--l-paper-raised);
-  --ink: var(--l-ink);
-  --ink-2: var(--l-ink-2);
-  --ink-3: var(--l-ink-3);
-  --ink-4: var(--l-ink-4);
-  --rule: var(--l-rule);
-  --rule-strong: var(--l-rule-strong);
-  --accent: var(--l-accent);
-  --accent-deep: var(--l-accent-deep);
-  --accent-wash: var(--l-accent-wash);
-  --warn: var(--l-warn);
-  --warn-wash: var(--l-warn-wash);
-  --grad-soft: var(--l-grad-soft);
-  --grad-veil: var(--l-grad-veil);
-  --hairline: var(--l-hairline);
+  --paper: var(--l-paper); --paper-sunk: var(--l-paper-sunk); --paper-raised: var(--l-paper-raised);
+  --ink: var(--l-ink); --ink-2: var(--l-ink-2); --ink-3: var(--l-ink-3); --ink-4: var(--l-ink-4);
+  --rule: var(--l-rule); --rule-strong: var(--l-rule-strong);
+  --accent: var(--l-accent); --accent-deep: var(--l-accent-deep); --accent-wash: var(--l-accent-wash);
+  --warn: var(--l-warn); --warn-wash: var(--l-warn-wash);
+  --glass-lo: var(--l-glass-lo);
   --hairline-soft: var(--l-hairline-soft);
   --plate: var(--l-plate);
+  --on-grad: #000000;
 }
-
-/* Without JS nothing sets data-theme, so a light-preferring reader was served
-   the dark palette regardless. The interactive site needs JS, but the pages
-   that are just documentation do not, and they should still honour the OS. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --paper: var(--l-paper);
-    --paper-sunk: var(--l-paper-sunk);
-    --paper-raised: var(--l-paper-raised);
-    --ink: var(--l-ink);
-    --ink-2: var(--l-ink-2);
-    --ink-3: var(--l-ink-3);
-    --ink-4: var(--l-ink-4);
-    --rule: var(--l-rule);
-    --rule-strong: var(--l-rule-strong);
-    --accent: var(--l-accent);
-    --accent-deep: var(--l-accent-deep);
-    --accent-wash: var(--l-accent-wash);
-    --warn: var(--l-warn);
-    --warn-wash: var(--l-warn-wash);
-    --grad-soft: var(--l-grad-soft);
-    --grad-veil: var(--l-grad-veil);
-    --hairline: var(--l-hairline);
+    --paper: var(--l-paper); --paper-sunk: var(--l-paper-sunk); --paper-raised: var(--l-paper-raised);
+    --ink: var(--l-ink); --ink-2: var(--l-ink-2); --ink-3: var(--l-ink-3); --ink-4: var(--l-ink-4);
+    --rule: var(--l-rule); --rule-strong: var(--l-rule-strong);
+    --accent: var(--l-accent); --accent-deep: var(--l-accent-deep); --accent-wash: var(--l-accent-wash);
+    --warn: var(--l-warn); --warn-wash: var(--l-warn-wash);
+    --glass-lo: var(--l-glass-lo);
     --hairline-soft: var(--l-hairline-soft);
     --plate: var(--l-plate);
   }
 }
 
-/* The drawings are hairline work printed dark-on-cream. Dark mode inverts them
-   to white lines and screens them onto the card. Light needs neither — the
-   original artwork is already right — but it does need multiply, or the plate's
-   own white ground paints a rectangle over the page. */
-[data-theme="light"] .scatter__card img,
-[data-theme="light"] .cl__orbit img,
-[data-theme="light"] .orbit-item img {
-  filter: none;
-  mix-blend-mode: multiply;
-}
-[data-theme="light"] .scatter__card { background: var(--plate); }
-
-/* The browse tiles are a different case. Their artwork is baked navy — white
-   linework burned into the files, because a runtime blend broke the moment the
-   tiles were transformed — so light mode cannot recover it with a blend the way
-   the plates above can. Inverting turns the navy ground back to warm cream and
-   the white strokes back to dark ink, which is the drawing's original printed
-   form rather than a trick.
-   Lives here and not in browse.astro because Astro scopes a page's <style> to
-   that component, and a selector rooted at <html> can never match from there. */
-/* invert() alone leaves the ground beige: the baked plate is a blue, and the
-   inverse of a blue is a cream. Values measured off an actual extracted frame
-   rather than guessed — the ground is rgb(26,45,88), lighter and bluer than the
-   flat navy I first assumed, which is why a gentler correction still left a
-   warm cast at the edges. Desaturating to 0.2 and lifting brightness 1.28 puts
-   the ground on rgb(255,255,255) while the linework only moves to rgb(33,28,23),
-   so the drawings stay as dark as they were. Not saturate(0): a fifth of the
-   accent colour survives in the parts that have one. */
-[data-theme="light"] .tile img,
-[data-theme="light"] .tile__vid,
-/* The trio plates are the same baked navy drawings as the browse tiles. */
-[data-theme="light"] .trio__art img { filter: invert(1) saturate(0.2) brightness(1.28); }
-
-/* The film is not a drawing — it is a recording of this product's own dark
-   interface. Inverting it would send the green path magenta and show a UI that
-   has never existed, so the footage is left alone and framed instead: on light
-   paper it reads as a screen, which is what it is. A light re-record is the
-   real fix and needs the film re-shot, not a filter. */
-[data-theme="light"] .film__box {
-  border-color: var(--rule-strong);
-  box-shadow: 0 1px 2px rgba(18, 23, 29, 0.06), 0 12px 32px -12px rgba(18, 23, 29, 0.22);
-}
-[data-theme="light"] .trio__art--a,
-[data-theme="light"] .trio__art--b { background: var(--paper-raised); }
+/* --- base ---------------------------------------------------------------- */
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+  background: var(--paper);
 }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  min-height: 100vh;
   font-family: var(--type-sans);
   font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.62;
-  letter-spacing: -0.003em;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Paper grain. Barely there — it stops the off-white reading as flat CSS. */
-/* Atmosphere: a soft, very low-contrast colour veil across the top of the
-   page so the background reads as lit rather than as a flat fill. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: 88vh;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--grad-veil);
-}
+/* The old light field is retired; the element stays empty so markup that
+   still carries it costs nothing. */
+.ambient { display: none; }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.16;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.32'/%3E%3C/svg%3E");
-  mix-blend-mode: screen;
-}
-body > * { position: relative; z-index: 1; }
+body > :is(main, .site-foot) { position: relative; z-index: 1; }
 
+/* Display type: Archivo at its widest, heavy and tight. */
 h1, h2, h3, h4 {
-  font-family: var(--type-serif);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
+  font-family: var(--type-display);
+  color: var(--ink);
   margin: 0;
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
-
-h1 { font-size: clamp(2.6rem, 6.6vw, 4.6rem); font-weight: 600; letter-spacing: -0.04em; }
-h2 { font-size: clamp(1.7rem, 3.2vw, 2.35rem); font-weight: 600; }
-h3 { font-size: 1.22rem; letter-spacing: -0.012em; }
-
-p { margin: 0 0 1.05em; }
-
+h1 { font-size: clamp(2.4rem, 6vw, 4.6rem); letter-spacing: -0.045em; line-height: 1; }
+h2 { font-size: clamp(1.8rem, 4vw, 3.2rem); }
+h3 { font-size: 1.15rem; letter-spacing: -0.02em; line-height: 1.15; font-weight: 650; }
+p { margin: 0 0 1em; text-wrap: pretty; }
 a { color: inherit; text-decoration: none; }
+code, pre, kbd { font-family: var(--type-mono); font-size: 0.86em; }
+img, svg, video { max-width: 100%; }
+button { font: inherit; color: inherit; }
+::selection { background: var(--ink); color: var(--paper); }
 
-code, pre, kbd { font-family: var(--type-mono); font-size: 0.855em; }
+/* --- primitives ---------------------------------------------------------- */
 
-/* --- shared primitives --------------------------------------------------- */
+.wrap { max-width: 88rem; margin-inline: auto; padding-inline: var(--gutter); }
 
-.wrap {
-  max-width: 74rem;
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
+/* Mono label with a lit square in front of it: "■ SOURCES". */
 .eyebrow {
-  font-size: 0.688rem;
-  font-weight: 500;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .85rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink-2);
 }
+.eyebrow::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); flex: none; }
+
+/* Boxed index + label: "[01] CONCEPT". */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.tag b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 .35rem;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--paper);
+  background: var(--ink);
+}
+.tag--outline b { color: var(--ink); background: none; box-shadow: inset 0 0 0 1px var(--ink); }
 
 .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+.serif-lede { font-size: clamp(1.05rem, 1.7vw, 1.22rem); line-height: 1.45; color: var(--ink-2); }
+/* The second, quieter tone of a two-tone headline. */
+.grad-text { color: var(--ink-3); }
 
-.serif-lede {
-  font-family: var(--type-serif);
-  font-size: clamp(1.1rem, 2vw, 1.32rem);
-  line-height: 1.52;
-  color: var(--ink-2);
-  letter-spacing: -0.008em;
+/* Surfaces: flat panels with a hairline edge. */
+.glass,
+.glass-strong,
+.glass-solid {
+  position: relative;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--r-lg);
+  isolation: isolate;
 }
+.glass-strong { background: var(--glass-bg-strong); }
 
-/* Arrival motion: one staggered reveal per view, then stillness. */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(9px); }
-  to   { opacity: 1; transform: none; }
-}
-.rise { animation: rise 0.62s var(--ease) both; }
-.d1 { animation-delay: 0.05s; }
-.d2 { animation-delay: 0.11s; }
-.d3 { animation-delay: 0.18s; }
-.d4 { animation-delay: 0.26s; }
-.d5 { animation-delay: 0.34s; }
-
-/* --- header -------------------------------------------------------------- */
-
-.site-head {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: var(--header-h);
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
-  backdrop-filter: saturate(1.3) blur(14px);
-}
-.site-head .wrap {
-  /* Three tracks, not a flex row: the outer two are equal, so the middle track
-     lands on the true page centre no matter how wide the wordmark or nav get.
-     A flex row centred the pill between its neighbours instead of on the page. */
-  display: grid;
-  /* max-content on the outer tracks, not a bare 1fr: with the theme switch
-     added, the end track's content no longer fit its share and spilled left
-     over the search pill. The outer tracks now claim what they need and the
-     centre track gives way, which is the right trade — the search box can be
-     narrower, the nav cannot overlap it. */
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-  align-items: center;
-  gap: 1.5rem;
-  width: 100%;
-  /* Full bleed. The shared .wrap caps at 74rem and centres, which parked the
-     wordmark well inside the page on wide screens while /browse ran to 96rem —
-     the header looked unmoored from the content beneath it. */
-  max-width: none;
-}
-.wordmark {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  font-family: var(--type-serif);
-  font-size: 1.32rem;
-  letter-spacing: -0.028em;
-}
-.wordmark em {
-  font-style: italic;
-  background: var(--grad-warm);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.site-head nav {
-  display: flex;
-  gap: clamp(0.85rem, 1.5vw, 1.4rem);
-  white-space: nowrap;
-  font-size: 0.84rem;
-  color: var(--ink-2);
-}
-.site-head nav a { padding-bottom: 1px; border-bottom: 1px solid transparent; transition: border-color 0.2s var(--ease), color 0.2s var(--ease); }
-.site-head nav a:hover { color: var(--ink); border-bottom-color: var(--rule-strong); }
-
-/* On a phone the row of destinations ran off the right edge. It was a sideways
-   scroller, so About and the theme switch were technically reachable — but a
-   scroller with no visible affordance is not reachable in practice, and nobody
-   swipes a nav bar. Below 68rem it becomes a real drawer with 44px rows, and
-   the theme switch moves out of it into the bar so it is never behind a menu. */
-/* The header grid has three tracks and the middle one must land on the true
-   page centre, so everything at the end shares one track. Adding the theme
-   switch as a fourth child pushed it onto a second implicit row, where it sat
-   orphaned under the header. */
-.site-head__end {
-  justify-self: end;
-  display: flex; align-items: center; gap: clamp(0.85rem, 1.5vw, 1.4rem);
-  min-width: 0;
-}
-.site-head__tools { display: flex; align-items: center; gap: 0.2rem; }
-.navtoggle { display: none; }
-
-@media (max-width: 68rem) {
-  .hsearch { display: none; }
-  .site-head {
-    /* Was a fixed 4rem, which the stacked layout overflowed. */
-    height: auto;
-    min-height: var(--header-h);
-  }
-  .site-head .wrap {
-    grid-template-columns: 1fr auto;
-    gap: 0.5rem;
-    padding-block: 0.55rem;
-  }
-
-  .navtoggle {
-    display: grid; align-content: center; gap: 4px;
-    width: 44px; height: 44px; padding: 0 11px;   /* 44px: the iOS target floor */
-    border: 0; background: transparent; cursor: pointer;
-  }
-  .navtoggle span {
-    display: block; height: 1.5px; border-radius: 2px; background: var(--ink-2);
-    transition: transform 0.24s var(--ease), opacity 0.18s var(--ease);
-  }
-  [data-nav="open"] .navtoggle span:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
-  [data-nav="open"] .navtoggle span:nth-child(2) { opacity: 0; }
-  [data-nav="open"] .navtoggle span:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
-
-  .site-head nav {
-    position: fixed;
-    /* justify-self:end from the desktop rule still applies to this box and
-       shrink-wrapped it to 148px of the 390px screen, so the drawer opened as
-       a narrow column with the page showing beside it. */
-    justify-self: stretch;
-    top: var(--header-h); left: 0; right: auto;
-    width: 100vw;
-    max-height: calc(100dvh - var(--header-h));
-    overflow-y: auto;
-    display: block;
-    padding: 0.4rem var(--gutter) 1.4rem;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-    font-size: 1.02rem;
-    /* Closed by default even before the script runs, so the drawer never
-       flashes open on a slow first paint. */
-    transform: translateY(-8px);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s var(--ease), transform 0.24s var(--ease), visibility 0.24s;
-  }
-  [data-nav="open"] .site-head nav {
-    transform: none; opacity: 1; visibility: visible;
-  }
-  .site-head nav a {
-    display: flex; align-items: center;
-    min-height: 48px;             /* comfortably past the 44px floor */
-    padding: 0 0.15rem;
-    border-bottom: 1px solid var(--rule);
-    color: var(--ink);
-  }
-  .site-head nav a:last-child { border-bottom: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-head nav, .navtoggle span { transition: none; }
-}
-
-/* --- footer -------------------------------------------------------------- */
-
-.site-foot {
-  margin-top: 6rem;
-  border-top: 1px solid var(--rule);
-  padding: 2.75rem 0 3.5rem;
-  font-size: 0.83rem;
-  color: var(--ink-2);
-  line-height: 1.66;
-}
-.site-foot .cols {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 2.5rem;
-}
-@media (max-width: 46rem) { .site-foot .cols { grid-template-columns: 1fr; } }
-.site-foot a { border-bottom: 1px solid var(--rule-strong); }
-.site-foot a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-.disclaimer {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
-  color: var(--ink-3);
-  font-size: 0.79rem;
-  max-width: 46rem;
-}
-
-/* --- prose (answers) ----------------------------------------------------- */
-
-.prose {
-  font-size: 1.0625rem;
-  line-height: 1.68;
-  color: var(--ink);
-  max-width: var(--measure);
-}
-.prose > :first-child { margin-top: 0; }
-.prose h2, .prose h3 {
-  font-size: 1.08rem;
-  font-family: var(--type-sans);
-  font-weight: 600;
-  letter-spacing: -0.004em;
-  margin: 2rem 0 0.6rem;
-}
-.prose ul, .prose ol { padding-left: 1.15rem; margin: 0 0 1.05em; }
-.prose li { margin-bottom: 0.34em; }
-.prose strong { font-weight: 600; }
-.prose code {
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 0.08em 0.34em;
-}
-.prose pre {
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  padding: 1rem 1.15rem;
-  overflow-x: auto;
-  font-size: 0.8rem;
-  line-height: 1.55;
-  margin: 0 0 1.2em;
-}
-.prose pre code { background: none; border: 0; padding: 0; }
-.prose blockquote {
-  margin: 0 0 1.05em;
-  padding-left: 1rem;
-  border-left: 2px solid var(--rule-strong);
-  color: var(--ink-2);
-  font-style: italic;
-}
-
-.corpus-count { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--ink); }
-
-/* ---------------------------------------------------------------------------
-   Home hero.
-   These live here rather than in the page's scoped <style> block. In that
-   block the browser parsed only the first five rules and silently dropped
-   everything from .hero__actions onward, so the buttons rendered as bare text.
-   The rules, the scope attribute and the served file were all correct, and a
-   new content hash did not change it — moving them to the global sheet did.
-   --------------------------------------------------------------------------- */
-.hero__mark {
-  font-family: var(--type-sans);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  /* Sits inside the Strands field, where the background is not a known colour.
-     --ink-3 measured 1.10:1 against the glow — invisible. A step up in weight
-     plus a halo in the page's own paper gives it a ground of its own, so it
-     stays legible wherever a strand happens to pass behind it. */
-  color: var(--ink-2);
-  text-shadow: 0 0 10px var(--paper), 0 0 3px var(--paper);
-  margin: 0 0 1.4rem;
-}
-.hero__title {
-  margin: 0 auto;
-  max-width: 14ch;
-  font-size: clamp(2.8rem, 7.5vw, 5.4rem);
-  line-height: 1.03;
-}
-.hero__title em {
-  font-style: italic;
-  background: var(--grad-warm);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.hero__lede {
-  max-width: 46ch;
-  margin: 1.6rem auto 0;
-  font-family: var(--type-sans);
-  font-size: clamp(0.95rem, 1.6vw, 1.06rem);
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-.hero__actions { --hero-rev: 2; }
-.hero__actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.65rem;
-  margin-top: 2.4rem;
-  flex-wrap: wrap;
-}
+/* Buttons: mono, boxed. Primary is the inverted box; it lights up on hover. */
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 2.85rem;
+  padding: 0 1.3rem;
+  border: 0;
   border-radius: var(--r-pill);
-  padding: 0.72rem 1.5rem;
-  font-family: var(--type-sans);
-  font-size: 0.92rem;
-  font-weight: 500;
-  border: 1px solid var(--rule-strong);
-  color: var(--ink);
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
-}
-.btn:hover { border-color: var(--ink-3); background: var(--paper-raised); }
-.btn--primary {
-  border-color: transparent;
-  background: var(--grad-warm);
-  color: var(--on-grad);
+  font-size: .95rem;
   font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  cursor: pointer;
+  transition: background .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease), transform .2s var(--spring);
+  -webkit-tap-highlight-color: transparent;
 }
-.btn--primary:hover { filter: brightness(1.08); background: var(--grad-warm); }
+.btn:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.btn:active { transform: scale(.97); }
+.btn--primary { color: #000; background: var(--green); box-shadow: none; }
+.btn--primary:hover { transform: scale(1.03); filter: brightness(1.06); box-shadow: none; }
+.btn svg { flex: none; }
 
-/* ---------------------------------------------------------------------------
-   Home page.
-   Moved out of the page's scoped <style> block wholesale. The browser was
-   parsing only the first five rules of that block and silently dropping the
-   rest — first the buttons, then the browse grid. The rules, the scope
-   attribute and the served file were all verifiably correct, and forcing a new
-   content hash changed nothing; relocating them did. These selectors are
-   specific enough that page scoping bought nothing anyway.
-   --------------------------------------------------------------------------- */
-/* cache-bust: Cloudflare served a stale copy of the page stylesheet under an
-   unchanged content hash, so the browser had a 5-rule version while the
-   origin had the full one — the hero buttons rendered unstyled. Changing the
-   content changes the hash and therefore the filename. */
-.hero {
-  position: relative;
-  min-height: calc(100dvh - var(--header-h));
-  display: grid;
-  place-items: center;
-  padding: clamp(3rem, 8vw, 6rem) 0;
-  text-align: center;
-}
-.hero > .wrap { position: relative; z-index: 1; width: 100%; }
-/* A real declaration, not a comment: Vite strips comments before hashing, so
-   a comment-only change left the filename identical and the stale copy in
-   place. */
-
-
-
-/* --- cosmos-style index: near-zero chrome, dense, content forward ------- */
-.browse { padding: clamp(2.5rem, 5vw, 3.5rem) 0 1rem; }
-.browse__head { max-width: 44rem; margin-bottom: 2.4rem; }
-.browse__head p { color: var(--ink-3); font-size: 0.92rem; margin: 0.5rem 0 0; }
-
-.grid {
-  display: grid;
-  /* Same guard as .cadref__grid: a fixed floor cannot shrink on a narrow phone. */
-  grid-template-columns: repeat(auto-fill, minmax(min(15.5rem, 100%), 1fr));
-  gap: 0.6rem;
-}
-.cell {
-  background: var(--paper-raised);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-lg);
-  padding: 1.3rem 1.4rem 1.5rem;
-  transition: background 0.24s var(--ease);
-}
-.cell:hover { background: var(--paper-raised); }
-.cell__head { display: flex; align-items: baseline; gap: 0.6rem; }
-.cell__head h3 { flex: 1; }
-.cell__n { font-family: var(--type-mono); font-size: 0.68rem; color: var(--ink-4); }
-.cell__blurb { font-size: 0.79rem; color: var(--ink-3); margin: 0.35rem 0 0.95rem; line-height: 1.5; }
-.cell__list { list-style: none; margin: 0; padding: 0; }
-.cell__list li { border-top: 1px solid var(--rule); }
-.cell__list a {
-  display: block;
-  padding: 0.5rem 0;
-  font-size: 0.845rem;
-  line-height: 1.42;
+.chip {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .4rem .8rem;
+  border-radius: var(--r-pill);
+  font-size: .8rem; font-weight: 500;
   color: var(--ink-2);
-  text-wrap: pretty;
-  transition: color 0.16s var(--ease), padding-left 0.2s var(--ease);
+  background: var(--glass-lo);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.cell__list a:hover { color: var(--accent); padding-left: 0.3rem; }
+.dot-live { width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); animation: blink 1.6s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: .25; } }
 
-/* --- how it works ------------------------------------------------------ */
-.how { padding: clamp(2.75rem, 5vw, 4.5rem) 0 1rem; }
-.how__grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
-@media (max-width: 52rem) { .how__grid { grid-template-columns: 1fr; } }
-.how__title { margin-top: 0.6rem; max-width: 12ch; }
-.how__steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-.how__steps li {
-  counter-increment: step;
-  border-top: 1px solid var(--rule);
-  padding: 1.05rem 0 1.05rem 2.6rem;
-  position: relative;
-  font-size: 0.94rem;
-  color: var(--ink-2);
-  max-width: 46rem;
-}
-.how__steps li::before {
-  content: counter(step, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 1.15rem;
-  font-family: var(--type-mono);
-  font-size: 0.7rem;
-  color: var(--ink-4);
-}
-.how__steps strong { color: var(--ink); font-weight: 600; }
-.how__steps li:last-child { border-bottom: 1px solid var(--rule); }
+/* Arrival motion: a hard wipe rather than a fade. */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .7s var(--ease) both; }
+.d1 { animation-delay: .04s; } .d2 { animation-delay: .1s; } .d3 { animation-delay: .17s; }
+.d4 { animation-delay: .25s; } .d5 { animation-delay: .33s; } .d6 { animation-delay: .41s; }
 
-/* Between the search breakpoint and the phone breakpoint: no search pill, so
-   two tracks. Bounded below because the phone rule stacks the header, and this
-   block sits later in the file and was winning. */
-@media (max-width: 60rem) and (min-width: 46.0625rem) {
-  .site-head .wrap { grid-template-columns: 1fr auto; }
-}
+.reveal--armed { opacity: 0; transform: translateY(24px); }
+.reveal--in { opacity: 1; transform: none; transition: opacity .8s var(--ease), transform .8s var(--ease); }
 
-/* Path planner ------------------------------------------------------------ */
-/* Wider than the 74rem reading column because the field and its controls sit
-   side by side, but never wider than the window: a flat 92rem pushed the
-   waypoint table's last columns off the right edge at 1440px. */
-/* The planner is a workspace, not an article: a thin toolbar, then the field
-   and its controls filling what is left of the window. */
-.plan {
-  max-width: none; padding: 0;
-  /* Fill what the site header leaves. */
-  height: calc(100dvh - var(--header-h));
-  display: flex; flex-direction: column; overflow: hidden;
-}
-.plan__bar {
-  flex: none; display: flex; align-items: center; gap: 1.2rem;
-  padding: 0.55rem clamp(0.75rem, 2vw, 1.4rem);
-  border-bottom: 1px solid var(--rule); background: var(--paper-raised);
-}
-.plan__id { display: flex; align-items: baseline; gap: 0.7rem; min-width: 0; }
-.plan__tag {
-  margin: 0; font-weight: 500;
-  font-family: var(--type-serif); font-size: 0.95rem; color: var(--ink-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* On a phone the toolbar has no room for one line, and the page heading was
-   being clipped to "Draw the route. T...". Let it wrap instead. */
-@media (max-width: 640px) {
-  .plan__bar { flex-wrap: wrap; gap: 0.6rem; }
-  .plan__tag { white-space: normal; overflow: visible; text-overflow: clip; }
-}
-.plan__help { position: relative; font-size: 0.8rem; margin-left: auto; }
-.plan__help > summary {
-  cursor: pointer; color: var(--ink-3); list-style: none;
-  border: 1px solid var(--rule); border-radius: var(--r-pill); padding: 0.16rem 0.7rem;
-}
-.plan__help > summary::-webkit-details-marker { display: none; }
-.plan__help[open] > summary { border-color: var(--accent); color: var(--accent); }
-.plan__help > div {
-  position: absolute; z-index: 30; top: calc(100% + 0.5rem); right: 0;
-  width: min(30rem, 84vw); padding: 1rem 1.1rem;
-  background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--r-lg);
-  box-shadow: 0 18px 48px rgba(0,0,0,0.5);
-}
-.plan__help p { margin: 0 0 0.65rem; color: var(--ink-2); line-height: 1.55; font-size: 0.83rem; }
-.plan__help p:last-child { margin-bottom: 0; color: var(--ink-3); }
+/* --- header -------------------------------------------------------------- */
 
-@media (max-width: 62rem) {
-  .plan { height: auto; overflow: visible; }
+/* One floating, rounded bar: wordmark, plain links, search and the CTA. */
+.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: .8rem var(--gutter) 0;
+  pointer-events: none;
 }
-.plan h1 { font-family: var(--type-serif); font-size: clamp(2rem, 4vw, 3rem); margin: 0.4rem 0 0.9rem; }
-.plan__lede { max-width: 46rem; color: var(--ink-2); font-size: 1.02rem; line-height: 1.6; margin: 0 0 0.7rem; }
-.plan__note { max-width: 46rem; color: var(--ink-3); font-size: 0.86rem; line-height: 1.6; margin: 0 0 2rem; }
-
-/* Scroll sections: statement, then a panel that demonstrates it -------------- */
-.say { padding: 4rem 0 2rem; }
-.say h2 {
-  font-family: var(--type-serif);
-  font-size: clamp(2rem, 5.2vw, 4rem);
+.site-head__bar {
+  pointer-events: auto;
+  max-width: 88rem;
+  margin: 0 auto;
+  height: 3.3rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--paper-raised) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 .75rem 2.5rem -1rem rgba(0, 0, 0, .5), 0 0 0 1px var(--rule);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  height: 100%;
+  padding: 0 .7rem 0 .45rem;
+  font-family: var(--type-display);
+  font-size: 1.02rem;
   font-weight: 500;
   letter-spacing: -0.02em;
-  line-height: 1.05;
-  text-align: center;
-  margin: 0;
+  flex: none;
 }
+.wordmark b { font-weight: 800; }
+.wordmark__mark { width: 1.6rem; height: 1.6rem; display: block; flex: none; }
 
-.trio { padding-bottom: 2rem; }
-.trio__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
-.trio__card { margin: 0; }
-.trio__art {
-  aspect-ratio: 4 / 3; border-radius: var(--r-lg); overflow: hidden;
-  display: grid; place-items: center; border: 1px solid var(--rule);
+.site-nav { display: flex; align-items: center; gap: .1rem; height: 100%; margin-left: auto; }
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 .9rem;
+  border-radius: var(--r-pill);
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: color .15s, background .15s;
 }
-.trio__art img {
-  /* Fills the card. At 78% width it sat as an inset rectangle on a ground that
-     did not match its own, which read as a pasted-in sticker — the same fault
-     the browse tiles had. The navy is baked into these files, so there is no
-     runtime filter or blend left to go wrong. */
-  width: 100%; height: 100%; object-fit: cover; display: block;
-}
-.trio__art--a, .trio__art--b { background: var(--plate); }
-.trio__art--c {
-  background: var(--plate);
-  padding: 2rem;
-  display: grid; place-items: center;
-}
-.trio__refusal {
-  font-family: var(--type-mono); font-size: 0.9rem; color: var(--ink-3);
-  text-align: center; line-height: 1.5;
-  border: 1px dashed var(--rule); border-radius: 12px; padding: 0.9rem 1.1rem;
-}
-.trio__card > p {
-  margin: 0.95rem 0 0; text-align: center;
-  font-family: var(--type-serif); font-size: 1.06rem; color: var(--ink-2);
-}
+.site-nav small { display: none; }
+.site-nav a:hover { color: var(--ink); background: var(--glass-lo); }
+.site-nav a[aria-current="page"] { color: var(--paper); background: var(--ink); }
+.site-head__tools { display: flex; align-items: stretch; gap: .35rem; height: 100%; flex: none; }
 
-.panel { padding-bottom: 3rem; }
-.panel__box {
-  display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-  gap: 2.5rem; align-items: center;
-  background: var(--paper-raised); border: 1px solid var(--rule);
-  border-radius: var(--r-xl); padding: 2.4rem;
-  text-decoration: none; color: inherit;
-  transition: border-color 0.2s var(--ease);
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background .15s, color .15s;
 }
-.panel__box:hover { border-color: var(--accent); }
-.panel__field { width: 100%; height: auto; border-radius: var(--r-lg); }
-.pf-bg { fill: var(--hairline-soft); }
-.pf-grid line { stroke: var(--hairline); stroke-width: 0.6; }
-.pf-path { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
-.pf-pt { fill: var(--ink); }
-.pf-bot {
-  fill: rgba(110,219,154,0.18); stroke: var(--accent); stroke-width: 1.4;
-  /* The rect is centred on the origin, so rotating about the view-box origin
-     spins it about its own middle. Without transform-box the browser picks a
-     different origin and the robot swings around a corner. */
-  transform-box: view-box;
-  transform-origin: 0 0;
-}
-.panel__copy h3 {
-  font-family: var(--type-serif); font-size: 1.7rem; margin: 0 0 0.7rem; font-weight: 500;
-}
-.panel__copy p { margin: 0 0 1.1rem; color: var(--ink-2); line-height: 1.6; max-width: 38rem; }
-.panel__go {
-  display: inline-block; font-size: 0.88rem; color: var(--accent);
-  border-bottom: 1px solid currentColor; padding-bottom: 1px;
-}
-
-@media (max-width: 60rem) {
-  /* Stacked, these three plates are the tallest thing on the page after the
-     film. A 16/9 crop keeps the drawing readable and returns ~70px a card. */
-  .trio__grid { grid-template-columns: 1fr; gap: 1.25rem; }
-  .trio__art { aspect-ratio: 16 / 9; }
-  .trio__card > p { margin-top: 0.7rem; }
-  .panel__box { grid-template-columns: 1fr; gap: 1.6rem; padding: 1.5rem; }
-  .say { padding: 2.6rem 0 1.4rem; }
-
-  /* Seven category cards stacked ran 2.6 screens on a phone — the longest
-     block on the page and a wall to thumb past. As a snap rail they cost one
-     card height and stay browsable. The negative margin bleeds it to the
-     screen edges so the next card peeks in and it reads as scrollable. */
-  .browse .grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 78%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    padding-bottom: 0.5rem;
-    scrollbar-width: none;
-  }
-  .browse .grid::-webkit-scrollbar { display: none; }
-  .browse .cell { scroll-snap-align: start; }
-}
-
-/* Film ---------------------------------------------------------------------- */
-/* Tall enough to give the morph somewhere to happen. The stage inside is
-   sticky, so the card holds still while the page scrolls past it.
-   The scrub distance is (height - 100vh), and paint() runs the morph over
-   p 0.30-0.96 of it. At 300vh that was 200vh of scrub — 132vh of morph after
-   a 60vh dead hold, and 40% of the entire page spent on one effect. 180vh
-   gives an 80vh scrub: ~53vh of morph after a ~24vh hold, same choreography,
-   a third of the scrolling. Phones get less again — three screens of pinned
-   video is most of a thumb-scroll session. */
-.film { padding: 4.5rem 0 1rem; }
-[data-film-stage] { height: 180vh; padding-top: 4.5rem; }
-@media (max-width: 60rem) { [data-film-stage] { height: 150vh; } }
-.film__rail {
-  position: sticky; top: 0; height: 100vh;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
-.film__rail > .wrap { width: 100%; }
-.film__box {
-  position: relative; margin: 0 auto; overflow: hidden;
-  border-radius: var(--r-xl); border: 1px solid var(--rule);
-  background: var(--paper-sunk); aspect-ratio: 16 / 9;
-  will-change: width, height, border-radius;
-}
-/* Once the box is collapsing, aspect-ratio would fight the animated height. */
-.film__box.is-morphing { aspect-ratio: auto; }
-
-.film__bar {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; gap: 0.7rem;
-  padding: 0 1.35rem;
-  color: var(--ink-3); text-decoration: none;
-  opacity: 0; pointer-events: none;
-  font-size: 0.95rem;
-}
-.film__box.is-bar .film__bar { pointer-events: auto; }
-.film__box.is-bar { background: var(--paper-raised); }
-.film__bar:hover { color: var(--ink); }
-.film__send {
-  margin-left: auto; display: grid; place-items: center;
-  width: 1.85rem; height: 1.85rem; border-radius: 50%;
-  background: var(--grad-warm); color: var(--on-grad);
-}
-.film__prompt {
-  /* Sits above the bar in the same stacking flow; the morph fades it in as the
-     bar lands, so the end of the scroll reads as a destination. */
-  position: absolute; left: 0; right: 0;
-  margin: 0; text-align: center; opacity: 0;
-  transform: translateY(14px);
-  font-family: var(--type-serif); font-size: clamp(1.4rem, 3vw, 2.2rem);
-  font-weight: 500; letter-spacing: -0.015em; color: var(--ink);
-}
-.film__rail .wrap { position: relative; }
-.film__prompt { top: -5.5rem; }
-
-.film__cue {
-  margin: 1.4rem 0 0; text-align: center;
-  font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* No pinning and no morph: the film and a plain link, stacked. */
-  [data-film-stage] { height: auto; }
-  .film__rail { position: static; height: auto; }
-}
-.film__v { width: 100%; height: 100%; object-fit: cover; display: block; }
-.film__toggle {
-  position: absolute; top: 1rem; right: 1rem;
-  border: 1px solid var(--rule-strong); background: color-mix(in srgb, var(--paper) 62%, transparent);
-  color: var(--ink); border-radius: var(--r-pill); padding: 0.3rem 0.9rem;
-  font-size: 0.78rem; cursor: pointer; backdrop-filter: blur(6px);
-}
-.film__toggle:hover { border-color: var(--accent); color: var(--accent); }
-
-/* Scroll reveal. Armed by script only, so no-JS keeps everything visible. */
-.reveal--armed { opacity: 0; transform: translateY(22px); }
-.reveal--in {
-  opacity: 1; transform: none;
-  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal--armed { opacity: 1; transform: none; }
-}
-
-/* Available to assistive tech, absent visually. */
-.sr-only {
-  position: absolute; width: 1px; height: 1px;
-  padding: 0; margin: -1px; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap; border: 0;
-}
-
-/* Off screen until focused, so a keyboard user can jump the header. */
-.skip {
-  position: absolute; left: 0.75rem; top: -3rem; z-index: 100;
-  padding: 0.5rem 0.9rem; border-radius: var(--r-pill);
-  background: var(--paper-raised); color: var(--ink);
-  border: 1px solid var(--accent); font-size: 0.85rem;
-  transition: top 0.16s var(--ease);
-}
-.skip:focus { top: 0.6rem; }
-main:focus { outline: none; }
-
-/* Keyboard focus, in the site's own accent. The user-agent default is blue and
-   looked like a bug beside green controls. :focus-visible so a mouse click
-   does not leave a ring behind. */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.skip:focus-visible { outline-offset: 0; }
-
-.wordmark__mark { width: 1.55rem; height: 1.55rem; flex: none; display: block; }
-@media (max-width: 46rem) { .wordmark__mark { width: 1.35rem; height: 1.35rem; } }
-
-/* --- theme switch --------------------------------------------------------- */
-.themeswitch {
-  display: grid; place-items: center;
-  width: 1.9rem; height: 1.9rem; margin-left: 0.35rem;
-  border: 1px solid transparent; border-radius: var(--r-sm);
-  background: transparent; color: var(--ink-3); cursor: pointer;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-.themeswitch:hover { color: var(--ink); border-color: var(--rule-strong); }
-.themeswitch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* Show the theme you would switch TO, which is what the control does.
-   Keyed off the light case only: the previous version required data-theme to be
-   present at all, so if the inline script ever failed to run the button
-   rendered completely empty. Dark is the default palette, so the default icon
-   is the sun. */
-.themeswitch__sun  { display: block; }
+.iconbtn:hover { color: var(--ink); background: var(--glass-lo); }
+.site-head .iconbtn { height: 100%; width: 2.5rem; }
+.themeswitch__sun { display: block; }
 .themeswitch__moon { display: none; }
-[data-theme="light"] .themeswitch__sun  { display: none; }
+[data-theme="light"] .themeswitch__sun { display: none; }
 [data-theme="light"] .themeswitch__moon { display: block; }
 
-/* ---------------------------------------------------------------------------
-   Touch sizing.
-
-   WCAG 2.2 AA asks for 24px; the iOS guideline is 44, and this site gets used
-   one-handed beside a field with a phone in the other hand. The toolbars were
-   26-35px, which is fine with a mouse and a lottery with a thumb. Applied per
-   control rather than globally, so nothing that is meant to be small — the
-   citation chips inside prose — gets inflated into the text.
-   --------------------------------------------------------------------------- */
-/* Width alone, not `and (pointer: coarse)`. The pointer query did not match in
-   any emulator I could test with, which means I could not verify it applied on
-   a real phone either — and an accessibility fix I cannot check is not a fix.
-   A narrow desktop window getting larger targets is harmless. */
-@media (max-width: 46rem) {
-  .themeswitch,
-  .cad__bar button,
-  .cad__pick,
-  .plan__bar button,
-  .sim__tools button,
-  .sim__card button,
-  .sim__play,
-  .sim__add,
-  .sim__del,
-  .sim__share,
-  .sim__chains button,
-  .sim__codehead button,
-  .chat__starters button,
-  .turn__vote button {
-    min-height: 44px;
-  }
-  .themeswitch, .plan__bar button, .sim__tools button, .sim__del { min-width: 44px; }
-  /* The planner's controls stack rather than crowd: three 44px pills on one
-     390px row leaves no room for their labels. */
-  .sim__row { flex-wrap: wrap; }
-
-  /* Number fields: 16px or iOS zooms the whole page when they are focused. */
-  .cad__check input,
-  .sim__field input,
-  input[type="number"],
-  input[type="text"],
-  textarea {
-    min-height: 44px;
-    font-size: max(16px, 1em);
-  }
-  .cad__check input { min-height: 38px; }   /* inside a table row */
-
-  /* 11px labels are legible on a desktop at arm's length and not on a phone. */
-  .eyebrow { font-size: 0.75rem; }
+.ask-pill {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: 0 1.1rem;
+  border-radius: var(--r-pill);
+  font-size: .9rem; font-weight: 600;
+  color: #000;
+  background: var(--green);
+  transition: transform .2s var(--spring), filter .15s;
 }
+.ask-pill:hover { transform: scale(1.04); filter: brightness(1.06); }
+
+/* Phones: brand and tools stay on top; navigation moves to a rounded bar at
+   the bottom, where a thumb can reach it. */
+.tabbar { display: none; }
+@media (max-width: 66rem) {
+  .site-head .site-nav { display: none; }
+  .site-head__tools { margin-left: auto; }
+  .ask-pill { display: none; }
+  .tabbar {
+    display: flex;
+    gap: .2rem;
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(.7rem + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(32rem, calc(100% - 1.4rem));
+    padding: .35rem;
+    border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--paper-raised) 90%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 .75rem 2.5rem -1rem rgba(0, 0, 0, .6), 0 0 0 1px var(--rule);
+  }
+  .tabbar a {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    gap: .15rem;
+    padding: .45rem 0 .4rem;
+    border-radius: calc(var(--r-xl) - .35rem);
+    font-size: .66rem;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .tabbar a svg { width: 1.2rem; height: 1.2rem; }
+  .tabbar a[aria-current="page"] { color: var(--paper); background: var(--ink); }
+  body:not(.is-bare) main { padding-bottom: 5.5rem; }
+}
+body.is-chat .tabbar { display: none; }
+
+/* --- footer -------------------------------------------------------------- */
+
+.site-foot { padding: 0 0 2rem; margin-top: 5rem; color: var(--ink-3); font-size: .9rem; line-height: 1.6; }
+.site-foot__card { padding: clamp(1.5rem, 4vw, 2.75rem); border-radius: var(--r-xl); background: var(--paper-raised); box-shadow: 0 0 0 1px var(--rule); }
+.site-foot .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2.5rem; }
+@media (max-width: 46rem) { .site-foot .cols { grid-template-columns: 1fr; gap: 1.5rem; } }
+.site-foot a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+.site-foot a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.site-foot strong { color: var(--ink-2); font-weight: 600; }
+.site-foot__brand { display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; color: var(--ink); font-family: var(--type-display); font-weight: 500; font-size: 1.1rem; }
+.site-foot__brand b { font-weight: 800; }
+.site-foot__brand img { width: 1.6rem; height: 1.6rem; }
+.disclaimer { margin: 1.8rem 0 0; padding-top: 1.4rem; border-top: 1px solid var(--rule); font-size: .8rem; line-height: 1.7; color: var(--ink-4); }
+
+/* --- prose (answers) ----------------------------------------------------- */
+
+.prose { font-size: 1rem; line-height: 1.65; color: var(--ink); }
+.prose > :first-child { margin-top: 0; }
+.prose > :last-child { margin-bottom: 0; }
+.prose h2, .prose h3 { font-size: 1.1rem; font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.2; margin: 1.6em 0 .55em; }
+.prose p { margin: 0 0 .95em; }
+.prose ul, .prose ol { padding-left: 1.2rem; margin: 0 0 1em; }
+.prose li { margin-bottom: .35em; }
+.prose li::marker { color: var(--ink-4); font-family: var(--type-mono); font-size: .85em; }
+.prose strong { font-weight: 700; }
+.prose a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+.prose code { padding: .1em .35em; border-radius: 6px; background: var(--glass-lo); box-shadow: inset 0 0 0 1px var(--rule); }
+.prose pre {
+  margin: 0 0 1.1em;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border-radius: var(--r-md);
+  background: #07090c;
+  color: #e6edf5;
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  line-height: 1.6;
+  font-size: .84rem;
+}
+.prose pre code { background: none; box-shadow: none; padding: 0; }
+.prose blockquote { margin: 0 0 1em; padding: .2rem 0 .2rem 1rem; border-left: 2px solid var(--accent); color: var(--ink-2); }
+.prose table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 0 0 1em; }
+.prose th, .prose td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--rule); }
+.prose th { color: var(--ink-3); font-weight: 600; font-size: .8rem; }
+.corpus-count { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+
+/* --- page scaffolding shared by the tool pages --------------------------- */
+
+/* Page header: a big, flat brand tile with faint 24-inch field tiles drawn
+   in, the way the home page wall shows each tool. Pick the colour with
+   --tile; text on it is always black. */
+.page-head {
+  --tile: var(--blue);
+  position: relative;
+  overflow: hidden;
+  width: calc(100% - 2 * var(--gutter));
+  max-width: calc(88rem - 2 * var(--gutter));
+  margin: clamp(1rem, 2.5vw, 1.75rem) auto clamp(1.5rem, 3vw, 2.5rem);
+  padding: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 4rem);
+  border-radius: var(--r-xl);
+  color: #000;
+  background:
+    linear-gradient(rgba(0, 0, 0, .07) 1px, transparent 1px) 0 0 / 4rem 4rem,
+    linear-gradient(90deg, rgba(0, 0, 0, .07) 1px, transparent 1px) 0 0 / 4rem 4rem,
+    var(--tile);
+}
+.wrap > .page-head { width: 100%; max-width: none; }
+.page-head h1 { color: #000; font-size: clamp(2.4rem, 6.4vw, 5rem); margin-top: 1rem; max-width: 18ch; }
+.page-head h1 .grad-text { color: rgba(0, 0, 0, .45); }
+.page-head p { max-width: 40rem; margin: 1.25rem 0 0; color: rgba(0, 0, 0, .72); font-size: clamp(1rem, 1.5vw, 1.15rem); }
+.page-head .eyebrow { color: #000; padding: .35rem .8rem .35rem .65rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, .55); }
+.page-head .eyebrow::before { background: #000; }
+.page-head--lime { --tile: var(--lime); }
+.page-head--cyan { --tile: var(--cyan); }
+.page-head--green { --tile: var(--green); }
+.page-head--cream { --tile: var(--cream); }
+.section { padding-block: clamp(2rem, 5vw, 4rem); }
+.card { padding: clamp(1.1rem, 2.4vw, 1.6rem); }
+
+/* --- utilities ----------------------------------------------------------- */
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: fixed; left: 1rem; top: -4rem; z-index: 100; padding: .6rem 1rem; border-radius: var(--r-pill); background: var(--ink); color: var(--paper); font-size: .85rem; transition: top .2s; }
+.skip:focus { top: .8rem; }
+main { display: block; }
+main:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip:focus-visible { outline-offset: 0; }
+
+/* --- touch sizing -------------------------------------------------------- */
+
+@media (max-width: 46rem) {
+  .iconbtn, .btn, .cad__bar button, .cad__pick, .sim__tools button,
+  .sim__card button, .sim__play, .sim__add, .sim__del, .sim__chains button,
+  .sim__codehead button, .chat__starters button, .turn__vote button { min-height: 44px; }
+  .iconbtn, .sim__tools button, .sim__del { min-width: 44px; }
+  .sim__row { flex-wrap: wrap; }
+  .cad__check input, .sim__field input, input[type="number"], input[type="text"], input[type="search"], textarea, select {
+    min-height: 44px; font-size: max(16px, 1em);
+  }
+  .cad__check input { min-height: 38px; }
+}
+
+/* --- header search ------------------------------------------------------- */
+
+.hsearch {
+  display: flex; align-items: center; gap: .5rem;
+  height: 100%; width: 12rem;
+  padding: 0 .55rem 0 .85rem;
+  border-radius: var(--r-pill);
+  background: var(--glass-lo);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  color: var(--ink-3);
+  transition: width .35s var(--ease), box-shadow .15s;
+}
+.hsearch:focus-within { width: 17rem; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.hsearch input { flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: none; color: var(--ink); font-size: .9rem; padding: 0; }
+.hsearch input::placeholder { color: var(--ink-3); }
+.hsearch kbd { font-size: .66rem; color: var(--ink-3); padding: .05rem .38rem; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.hsearch:focus-within kbd { display: none; }
+@media (max-width: 80rem) { .hsearch { width: 9rem; } .hsearch kbd { display: none; } .hsearch:focus-within { width: 13rem; } }
+@media (max-width: 66rem) { .hsearch { width: 14rem; } .hsearch:focus-within { width: 16rem; } }
+@media (max-width: 46rem) {
+  .site-head__bar { gap: .4rem; }
+  .site-head__tools { flex: 1; min-width: 0; justify-content: flex-end; }
+  .hsearch, .hsearch:focus-within { width: auto; flex: 1; min-width: 0; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: var(--ease); }
+
+/* Citation chips inside answers: a lit cell. */
+.cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  margin: 0 .1rem;
+  padding: 0 .3rem;
+  vertical-align: .12em;
+  border: 0;
+  border-radius: 6px;
+  font: 600 .68rem/1 var(--type-mono);
+  font-variant-numeric: tabular-nums;
+  color: #000;
+  background: var(--accent);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.cite:hover { background: var(--ink); color: var(--paper); }
+.page-head .chip { color: #000; background: rgba(255, 255, 255, .55); box-shadow: none; }
+.page-head .source-explorer__note { color: rgba(0, 0, 0, .65); }

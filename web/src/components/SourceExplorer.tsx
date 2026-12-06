@@ -51,31 +51,59 @@ export default function SourceExplorer({snapshot}: {snapshot: CorpusSnapshot}) {
     return () => {controller.abort(); request.current?.abort();};
   }, []);
   const selected = corpus.sources.find((s) => s.id === source);
-  return <div className="source-explorer">
-    <header className="source-explorer__intro"><p className="eyebrow">Source notebook</p><h1>Read the evidence.<br /><em>Know its limits.</em></h1>
-      <p>Search the documentation directly, compare indexed versions, and see which sources provide full text, summaries, or links.</p>
-      <div className="source-explorer__snapshot" role="status"><span>{corpus.sections.toLocaleString()} sections · {corpus.sources.length} sources</span><span>Indexed {corpus.updatedAt}</span><span>SDK {corpus.sdkVersion} · Manual {corpus.manualVersion}</span></div>
-      <p className="source-explorer__note">{live === 'live' ? 'Coverage read from the live service. The index is a snapshot, not a guarantee that every source is current.' : live === 'snapshot' ? 'Live coverage is unavailable. Showing the snapshot bundled with this page.' : 'Checking live coverage…'}</p>
+  const done = searched && !busy && !error;
+  return <div className="source-explorer wrap">
+    <header className="source-explorer__intro page-head page-head--green">
+      <p className="eyebrow rise d1">Source notebook</p>
+      <h1 className="rise d2">Read the evidence.<br /><span className="grad-text">Know its limits.</span></h1>
+      <p className="rise d3">Search the documentation directly, compare indexed versions, and see which sources provide full text, summaries, or links.</p>
+      <div className="source-explorer__snapshot rise d4" role="status">
+        <span className="chip"><span className={live === 'live' ? 'dot-live' : 'source-explorer__dot'} aria-hidden="true" />{corpus.sections.toLocaleString()} sections · {corpus.sources.length} sources</span>
+        <span className="chip">Indexed {corpus.updatedAt}</span>
+        <span className="chip">SDK {corpus.sdkVersion} · Manual {corpus.manualVersion}</span>
+      </div>
+      <p className="source-explorer__note rise d4">{live === 'live' ? 'Coverage read from the live service. The index is a snapshot, not a guarantee that every source is current.' : live === 'snapshot' ? 'Live coverage is unavailable. Showing the snapshot bundled with this page.' : 'Checking live coverage…'}</p>
     </header>
-    <form className="source-explorer__search" onSubmit={(event) => {event.preventDefault(); void search(query, source);}}>
-      <div><label htmlFor="source-query">Search documentation</label><input id="source-query" maxLength={500} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try motor direction, encoder reset, or a rule number" /></div>
-      <div><label htmlFor="source-filter">Source</label><select id="source-filter" value={source} onChange={(e) => {setSource(e.target.value); void search(query, e.target.value);}}><option value="">All indexed sources</option>{corpus.sources.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select></div>
-      <button type="submit" disabled={!query.trim()}>{busy ? 'Search again' : 'Search sources'} <span aria-hidden="true">↗</span></button>
+
+    <form className="source-explorer__search glass-strong rise d5" role="search" onSubmit={(event) => {event.preventDefault(); void search(query, source);}}>
+      <div className="source-explorer__field">
+        <label htmlFor="source-query" className="sr-only">Search documentation</label>
+        <svg className="source-explorer__glyph" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.75" cy="7.75" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="m11.75 11.75 4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        <input id="source-query" type="search" maxLength={500} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try motor direction, encoder reset, or a rule number" />
+      </div>
+      <div className="source-explorer__filter">
+        <label htmlFor="source-filter" className="sr-only">Source</label>
+        <select id="source-filter" value={source} onChange={(e) => {setSource(e.target.value); void search(query, e.target.value);}}><option value="">All indexed sources</option>{corpus.sources.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </div>
+      <button type="submit" className="btn btn--primary" disabled={!query.trim()}>{busy ? 'Search again' : 'Search sources'}</button>
     </form>
-    {selected && <div className="source-explorer__selection"><strong>{selected.name}</strong><span>{selected.sections.toLocaleString()} indexed sections · {accessLabel(selected.mode)}</span>{safeSourceUrl(selected.homepage) && <a href={selected.homepage} target="_blank" rel="noopener noreferrer">Open original site ↗</a>}</div>}
-    {error && <p className="source-explorer__error" role="alert">{error} <button type="button" onClick={() => void search(query, source)}>Retry search</button></p>}
+
+    {selected && <div className="source-explorer__selection glass">
+      <div><strong>{selected.name}</strong><span>{selected.sections.toLocaleString()} indexed sections · {accessLabel(selected.mode)}</span></div>
+      {safeSourceUrl(selected.homepage) && <a className="btn" href={selected.homepage} target="_blank" rel="noopener noreferrer">Open original site ↗</a>}
+    </div>}
+    {error && <p className="source-explorer__error glass" role="alert"><span>{error}</span> <button type="button" className="btn" onClick={() => void search(query, source)}>Retry search</button></p>}
+
     <div aria-live="polite" aria-busy={busy} className="source-explorer__results">
-      {busy && <p className="source-explorer__note" role="status">Finding matching documentation sections…</p>}
+      {busy && <p className="source-explorer__note source-explorer__busy" role="status">Finding matching documentation sections…</p>}
       {keywordOnly && <p className="source-explorer__note">Semantic search is unavailable. These results are keyword matches from the selected source.</p>}
-      {searched && !busy && !error && <h2>{results.length ? `${results.length} ${confident ? 'matching' : 'closest indexed'} sections` : 'No matching sections'}</h2>}
-      {searched && !busy && !error && results.length > 0 && !confident && <p className="source-explorer__note">No confident match was found. These are the closest candidates, and may not answer your question.</p>}
-      {searched && !busy && !error && !results.length && <p>Try fewer terms or choose all sources. A source can have link records without searchable body text.</p>}
-      {!busy && results.map((r, i) => <article className="source-result" key={r.chunkId}><div className="source-result__index">{String(i + 1).padStart(2, '0')}</div><div>
-        <p className="source-result__meta">{r.sourceName} · {r.version}</p><h3>{r.sectionTitle || r.pageTitle}</h3><p className="source-result__path">{r.headingPath}</p>
+      {done && <h2>{results.length ? `${results.length} ${confident ? 'matching' : 'closest indexed'} sections` : 'No matching sections'}</h2>}
+      {done && results.length > 0 && !confident && <p className="source-explorer__note">No confident match was found. These are the closest candidates, and may not answer your question.</p>}
+      {done && !results.length && <p className="source-explorer__empty">Try fewer terms or choose all sources. A source can have link records without searchable body text.</p>}
+      {!busy && results.map((r, i) => <article className="source-result glass" key={r.chunkId}>
+        <div className="source-result__top"><span className="source-result__index">{String(i + 1).padStart(2, '0')}</span><p className="source-result__meta">{r.sourceName} · {r.version}</p></div>
+        <h3>{r.sectionTitle || r.pageTitle}</h3>
+        <p className="source-result__path">{r.headingPath}</p>
         {r.text ? <details><summary>Read indexed passage</summary><pre>{r.text}</pre></details> : <p className="source-result__restriction">{r.mode === 'summarize' ? 'Indexed for paraphrased answers. Original text is not reproduced here.' : 'Only page titles and links are indexed; this record does not contain the original body text.'}</p>}
-        <p className="source-result__license">{r.license}</p><div className="source-result__links">{r.url && <a href={r.url} target="_blank" rel="noopener noreferrer">Read original section ↗</a>}<a href={`/ask/?q=${encodeURIComponent(`Explain ${r.sectionTitle || r.pageTitle} in ${r.sourceName}.`)}`}>Ask about this topic ↗</a></div>
-      </div></article>)}
+        <p className="source-result__license">{r.license}</p>
+        <div className="source-result__links">{r.url && <a className="btn" href={r.url} target="_blank" rel="noopener noreferrer">Read original section ↗</a>}<a className="btn" href={`/ask/?q=${encodeURIComponent(`Explain ${r.sectionTitle || r.pageTitle} in ${r.sourceName}.`)}`}>Ask about this topic</a></div>
+      </article>)}
     </div>
-    {!searched && <section className="source-directory"><div><p className="eyebrow">Coverage directory</p><h2>What can Sharp AI read?</h2><p>Choose a source to narrow your search. Rules and library APIs should be checked against the version installed on your robot and the latest official manual.</p></div><div className="source-directory__list">{corpus.sources.map((s) => <button type="button" key={s.id} aria-pressed={source === s.id} onClick={() => {setSource(s.id); document.getElementById('source-query')?.focus();}}><span>{s.name}<small>{accessLabel(s.mode)}</small></span><strong>{s.sections.toLocaleString()}<small>sections</small></strong></button>)}</div></section>}
+
+    {!searched && <section className="source-directory">
+      <div className="source-directory__head"><p className="eyebrow">Coverage directory</p><h2>What can Sharp AI read?</h2><p>Choose a source to narrow your search. Check rules and library APIs against the version on your robot and the latest official manual.</p></div>
+      <div className="source-directory__list">{corpus.sources.map((s) => <button type="button" className="glass" key={s.id} aria-pressed={source === s.id} onClick={() => {setSource(s.id); document.getElementById('source-query')?.focus();}}><span>{s.name}<small>{accessLabel(s.mode)}</small></span><strong>{s.sections.toLocaleString()}<small>sections</small></strong></button>)}</div>
+    </section>}
   </div>;
 }

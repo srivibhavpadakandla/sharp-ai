@@ -24,6 +24,7 @@ import './cadviewer.css';
 interface ModelRef { name: string; file: string; note?: string }
 
 const UNITS_PER_INCH = 0.0254;      // glTF is metres; FTC thinks in inches
+const SAMPLE_LABEL = 'Sample chassis (placeholder, not your robot)';
 
 export default function CadViewer() {
   const host = useRef<HTMLDivElement>(null);
@@ -61,6 +62,7 @@ export default function CadViewer() {
     // engineering notebook; without it toDataURL comes back blank.
     const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+    gl.setClearColor(0x000000, 0);           // transparent: the glass is the backdrop
     gl.outputColorSpace = THREE.SRGBColorSpace;
     el.appendChild(gl.domElement);
 
@@ -69,27 +71,33 @@ export default function CadViewer() {
     const key = new THREE.DirectionalLight(0xffffff, 2.1);
     key.position.set(2, 3, 2);
     sc.add(key);
+    // Rim and fill take the brand's green and blue, so the model is lit by the
+    // same light field as the glass around it.
     const rim = new THREE.DirectionalLight(0x6edb9a, 0.7);
     rim.position.set(-2, 1, -2);
     sc.add(rim);
+    const fill = new THREE.DirectionalLight(0x4fc3e8, 0.35);
+    fill.position.set(-2.5, 0.6, 2);
+    sc.add(fill);
 
     // A 12ft field tile grid, so the model has a sense of scale.
     //
     // WebGL cannot read a CSS variable, so the scene is told about the theme
     // instead of being left as the one dark hole in a light page. The canvas
-    // itself is alpha, so the page's own paper shows through behind this.
+    // is transparent (alpha, no clear colour), so the glass panel behind it is
+    // the background and the scene only has to supply the floor and the light.
     let grid: THREE.GridHelper | null = null;
     const paintGrid = () => {
       if (grid) { sc.remove(grid); grid.dispose(); }
       const light = document.documentElement.dataset.theme === 'light';
       grid = new THREE.GridHelper(3.6576, 12,
-        light ? 0xb9c2cc : 0x2a3a44, light ? 0xd8dee5 : 0x1a242b);
+        light ? 0xa9b5c3 : 0x2c4256, light ? 0xd2dae3 : 0x172331);
       (grid.material as THREE.Material).transparent = true;
-      (grid.material as THREE.Material).opacity = light ? 0.9 : 0.5;
+      (grid.material as THREE.Material).opacity = light ? 0.85 : 0.6;
       sc.add(grid);
-      hemi.groundColor.set(light ? 0xd9d5cc : 0x0b0e12);
+      hemi.groundColor.set(light ? 0xdde3ea : 0x05070b);
     };
-    const hemi = new THREE.HemisphereLight(0xdfeaff, 0x0b0e12, 1.5);
+    const hemi = new THREE.HemisphereLight(0xdfeaff, 0x05070b, 1.5);
     sc.add(hemi);
     paintGrid();
     addEventListener('themechange', paintGrid);
@@ -230,7 +238,7 @@ export default function CadViewer() {
       wheel.rotation.z = Math.PI / 2;
       wheel.position.set(x, r, z); g.add(wheel);
     }
-    frame(g, 'Sample chassis (placeholder, not your robot)');
+    frame(g, SAMPLE_LABEL);
   }, [frame]);
 
   useEffect(() => {
@@ -268,10 +276,13 @@ export default function CadViewer() {
     load(URL.createObjectURL(file), file.name, n.endsWith('.stl'), true);
   }, [load]);
 
+  const showingSample = label === SAMPLE_LABEL;
+  const fits = checks?.every((c) => c.pass) ?? false;
+
   return (
     <div className="cad">
       <div
-        className={`cad__stage${dragging ? ' cad__stage--drop' : ''}`}
+        className={`cad__stage glass${dragging ? ' cad__stage--drop' : ''}`}
         ref={host}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -281,28 +292,44 @@ export default function CadViewer() {
           <strong>{label}</strong>
           {dims && <span>{dims}</span>}
         </div>
-        {busy && <p className="cad__busy">Reading the model…</p>}
-        {dragging && <p className="cad__drophint">Drop to view</p>}
+        {busy && <p className="cad__busy" role="status"><span className="dot-live" aria-hidden="true" />Reading the model…</p>}
+        {showingSample && !busy && !dragging && (
+          <p className="cad__dropcue">Drop a <code>.glb</code>, <code>.gltf</code> or <code>.stl</code> anywhere on the view</p>
+        )}
+        <div className="cad__dropzone" aria-hidden={!dragging}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 19h14" />
+          </svg>
+          <strong>Drop to view</strong>
+          <span>Read in this browser. Nothing is uploaded.</span>
+        </div>
       </div>
 
-      {error && <p className="cad__error">{error}</p>}
+      {error && <p className="cad__error" role="alert">{error}</p>}
 
-      <div className="cad__bar">
-        <label className="cad__pick">
+      <div className="cad__bar glass" role="toolbar" aria-label="Viewer controls">
+        <label className="btn btn--primary cad__pick">
           <input
             type="file" accept=".glb,.gltf,.stl"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) take(f); e.target.value = ''; }}
           />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V8" /><path d="m7 13 5-5 5 5" /><path d="M5 5h14" />
+          </svg>
           Open a model
         </label>
-        <button type="button" onClick={sample}>Sample chassis</button>
-        <button type="button" onClick={flipUp} aria-pressed={zUp}
+        <span className="cad__sep" aria-hidden="true" />
+        <button type="button" className="cad__tool" onClick={sample}>Sample chassis</button>
+        <button type="button" className="cad__tool" onClick={flipUp} aria-pressed={zUp}
           title="Onshape exports Z-up; three.js is Y-up. Use this if the robot arrives on its side.">
-          {zUp ? 'Y-up' : 'Z-up'}
+          Z-up
         </button>
-        <button type="button" onClick={capture}>Save a PNG</button>
+        <button type="button" className="cad__tool" onClick={capture}>Save PNG</button>
+        {models.length > 0 && <span className="cad__sep" aria-hidden="true" />}
         {models.map((m) => (
-          <button key={m.file} type="button"
+          <button key={m.file} type="button" className="cad__tool"
             onClick={() => load(`/cad/${m.file}`, m.name, m.file.toLowerCase().endsWith('.stl'))}
             title={m.note}>
             {m.name}
@@ -310,72 +337,83 @@ export default function CadViewer() {
         ))}
       </div>
 
-      {checks && (
-        <section className="cad__check" aria-live="polite">
-          <header>
-            <h2>Sizing</h2>
-            <div className="cad__phase" role="group" aria-label="Which sizing rule to check against">
-              <button type="button" aria-pressed={phase === 'start'}
-                onClick={() => setPhase('start')}>Starting (R102)</button>
-              <button type="button" aria-pressed={phase === 'expanded'}
-                onClick={() => setPhase('expanded')}>Expanded (R105)</button>
+      <div className="cad__lower">
+        {checks && (
+          <section className="cad__check glass" aria-live="polite">
+            <header>
+              <h2>Sizing check</h2>
+              <span className={`cad__verdict ${fits ? 'cad__verdict--ok' : 'cad__verdict--bad'}`}>
+                {fits ? 'Fits' : 'Over'}
+              </span>
+              <div className="cad__phase" role="group" aria-label="Which sizing rule to check against">
+                <button type="button" aria-pressed={phase === 'start'}
+                  onClick={() => setPhase('start')}>Starting (R102)</button>
+                <button type="button" aria-pressed={phase === 'expanded'}
+                  onClick={() => setPhase('expanded')}>Expanded (R105)</button>
+              </div>
+            </header>
+
+            <div className="cad__tablewrap">
+              <table>
+                <thead><tr><th>Axis</th><th>Model</th><th>Limit</th><th>Margin</th></tr></thead>
+                <tbody>
+                  {checks.map((c) => (
+                    <tr key={c.axis} className={c.pass ? '' : 'cad__row--bad'}>
+                      <td>{c.label}</td>
+                      <td>{c.actual.toFixed(2)} in</td>
+                      <td>
+                        {phase === 'start' ? (
+                          <input
+                            type="number" min={1} max={200} step={0.5} value={c.limit}
+                            aria-label={`${c.label} limit in inches`}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              if (Number.isFinite(v) && v > 0) setLimit((l) => ({ ...l, [c.axis]: v }));
+                            }}
+                          />
+                        ) : (
+                          /* Not editable: R105's footprint is one box either way round,
+                             so a per-axis field would misstate the rule. */
+                          <span>{c.limit} in</span>
+                        )}
+                      </td>
+                      <td>{c.pass ? `${(c.limit - c.actual).toFixed(2)} in spare` : `${c.over.toFixed(2)} in over`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <span className={checks.every((c) => c.pass) ? 'cad__verdict cad__verdict--ok' : 'cad__verdict cad__verdict--bad'}>
-              {checks.every((c) => c.pass) ? 'Fits' : 'Over'}
-            </span>
-          </header>
 
-          <table>
-            <thead><tr><th>Axis</th><th>Model</th><th>Limit</th><th>Margin</th></tr></thead>
-            <tbody>
-              {checks.map((c) => (
-                <tr key={c.axis} className={c.pass ? '' : 'cad__row--bad'}>
-                  <td>{c.label}</td>
-                  <td>{c.actual.toFixed(2)} in</td>
-                  <td>
-                    {phase === 'start' ? (
-                      <input
-                        type="number" min={1} max={200} step={0.5} value={c.limit}
-                        aria-label={`${c.label} limit in inches`}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          if (Number.isFinite(v) && v > 0) setLimit((l) => ({ ...l, [c.axis]: v }));
-                        }}
-                      />
-                    ) : (
-                      /* Not editable: R105's footprint is one box either way round,
-                         so a per-axis field would misstate the rule. */
-                      <span>{c.limit} in</span>
-                    )}
-                  </td>
-                  <td>{c.pass ? `${(c.limit - c.actual).toFixed(2)} in spare` : `${c.over.toFixed(2)} in over`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            {/* Never let this be mistaken for the rule itself. */}
+            <p className="cad__prov">
+              {phase === 'start' ? (
+                <>Rule: <strong>{LIMIT_SOURCE.label}</strong>, editable above. {LIMIT_SOURCE.note}{' '}</>
+              ) : (
+                <>Rule: <strong>{EXPANSION_SOURCE.label}</strong>. The footprint is checked either
+                  way round, because the rule fixes only the height as vertical.
+                  {' '}{EXPANSION_SOURCE.note}{' '}</>
+              )}
+              <a href="/ask?q=what%20are%20the%20robot%20sizing%20rules%20for%20inspection">
+                Ask Sharp AI what the manual says →
+              </a>
+            </p>
+          </section>
+        )}
 
-          {/* Never let this be mistaken for the rule itself. */}
-          <p className="cad__prov">
-            {phase === 'start' ? (
-              <>Rule: <strong>{LIMIT_SOURCE.label}</strong>, editable above. {LIMIT_SOURCE.note}{' '}</>
-            ) : (
-              <>Rule: <strong>{EXPANSION_SOURCE.label}</strong>. The footprint is checked either
-                way round, because the rule fixes only the height as vertical.
-                {' '}{EXPANSION_SOURCE.note}{' '}</>
-            )}
-            <a href="/ask?q=what%20are%20the%20robot%20sizing%20rules%20for%20inspection">
-              Ask Sharp AI what the manual says →
-            </a>
+        <aside className="cad__help glass">
+          <h2>Getting a model in</h2>
+          <ol>
+            <li>In Onshape, right-click the Part Studio or Assembly tab and choose <strong>Export</strong>.</li>
+            <li>Pick <strong>glTF</strong> to keep parts and colours, or <strong>STL</strong> for a single plain mesh.</li>
+            <li>Drag the file onto the view, or use <strong>Open a model</strong>. If it lands on its side, press <strong>Z-up</strong>.</li>
+          </ol>
+          <p>
+            Nothing is uploaded. The file is read in this browser and never leaves it, so an
+            unreleased design stays private. To publish one for the team, commit it to{' '}
+            <code>web/public/cad/</code> and add it to the manifest.
           </p>
-        </section>
-      )}
-
-      <p className="cad__note">
-        Drag a <code>.glb</code>, <code>.gltf</code> or <code>.stl</code> straight onto the
-        view. Nothing is uploaded — the file is read in this browser and never leaves it,
-        so an unreleased design stays private. To publish one for the team, commit it to{' '}
-        <code>web/public/cad/</code> and add it to the manifest.
-      </p>
+        </aside>
+      </div>
     </div>
   );
 }

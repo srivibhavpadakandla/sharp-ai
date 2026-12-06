@@ -1,4 +1,5 @@
 import {useEffect, useId, useState} from 'react';
+import {IconPaperclip} from './icons';
 import {codeError, type CodeFile, type LearningContext as Context, type LearningMode} from '../lib/learning';
 export default function LearningContext({onChange, disabled = false, resetKey = '', onExplain}: {onExplain?: () => void; onChange: (value: Context) => void; disabled?: boolean; resetKey?: string}) {
   const id = useId();
@@ -15,10 +16,10 @@ export default function LearningContext({onChange, disabled = false, resetKey = 
   const validation = codeError(allFiles);
   useEffect(() => {onChange({mode, files: [...files, ...(code ? [{name: 'Pasted.java', source: code}] : [])], error, attempt});}, [mode, files, code, error, attempt, onChange]);
   return <div className="learning-context">
-    <label className="learning-mode" htmlFor={`${id}-mode`}>Help me <select id={`${id}-mode`} value={mode} onChange={(e) => setMode(e.target.value as LearningMode)} disabled={disabled}>
+    <label className="learning-mode" htmlFor={`${id}-mode`}><span className="sr-only">Help me</span><select id={`${id}-mode`} value={mode} onChange={(e) => setMode(e.target.value as LearningMode)} disabled={disabled}>
       <option value="explain">Understand it</option><option value="hint">With a hint</option><option value="solution">See a worked solution</option><option value="diagnose">Troubleshoot step by step</option>
     </select></label>
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}><summary>Add code or an error {allFiles.length ? `· ${allFiles.length} files` : ''}</summary>
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}><summary><IconPaperclip width={15} height={15} /> {allFiles.length ? `Code · ${allFiles.length} ${allFiles.length === 1 ? 'file' : 'files'}` : 'Code or error'}</summary>
       <p className="context-note">Shared when you send. Attachments stay out of the server cache. Saved replies remain on this browser.</p>
       <label htmlFor={`${id}-files`}>Attach Java or text files · 6 files, 16,000 characters total</label>
       <input id={`${id}-files`} type="file" multiple accept=".java,.txt" disabled={disabled} onChange={async (e) => {

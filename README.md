@@ -8,7 +8,7 @@ FTC documentation answers with the supporting sources beside them. Astro and Rea
 - A responsive chat workspace with one thinking indicator, stop/retry, answer and code copying, and Markdown export.
 - Conversation history stored on the current browser, with search and deletion. Only grounded answers and their sources are retained; questions have no public share page.
 - A Pedro Pathing planner with Pedro 3 and Pedro 2 Java exports, import, curves, heading interpolation, sequences, and simulated timing. Pedro 3 exports preserve planned pauses. Configure your own hardware and implement actions before running the generated autonomous.
-- Robot configuration, CAD size checks, a mechanism lab, and a BIOBUZZ season guide.
+- Robot configuration, a CAD viewer with size checks, and a BIOBUZZ season guide.
 
 ## Sources and freshness
 

@@ -14,130 +14,309 @@ try {
 
 const published = manual?.gamePublished ?? false;
 const sections = manual?.sectionCount ?? null;
+
+/** '30 seconds' → ['30', 'seconds'] so the number can lead the tile. */
+const split = (s: string) => {
+  const [n, ...rest] = s.split(' ');
+  return { n, unit: rest.join(' ') };
+};
+
+const FACTS = [
+  { label: 'Autonomous', ...split(GAME_SHAPE.auto) },
+  { label: 'Transition', ...split(GAME_SHAPE.transition) },
+  { label: 'Driver control', ...split(GAME_SHAPE.teleop) },
+  { label: 'Scoring elements', n: String(GAME_SHAPE.elements.length), unit: GAME_SHAPE.elements.join(' · ') },
+];
+
+const GROUPS = [
+  { id: 'major', title: 'Major changes', open: true },
+  { id: 'robot', title: 'Robot changes', open: true },
+  { id: 'minor', title: 'Minor changes', open: false },
+] as const;
 ---
 <Base
   title={`${SEASON.game} ${SEASON.years} — Sharp AI`}
   description={`What the ${SEASON.years} FIRST Tech Challenge manual actually says about ${SEASON.game} — the game, the scoring and the robot rules, every answer cited.`}
 >
-  <section class="wrap prose-page">
-    <p class="eyebrow">Season</p>
-    <h1>{SEASON.game} is here.</h1>
-    <p class="lede">
-      {SEASON.years} is <strong>{SEASON.first}</strong>, and the <em>FIRST</em> Tech Challenge game
-      inside it is <strong>{SEASON.game}</strong> presented by {SEASON.presentedBy}. {SEASON.theme}
+  <section class="wrap hero">
+    <p class="chip rise d1">
+      <span class={published ? 'dot-live' : 'dot-wait'} aria-hidden="true"></span>
+      {SEASON.years} season · {SEASON.first}
     </p>
-    <p>
-      {GAME_SHAPE.summary} A MATCH is {GAME_SHAPE.auto} of autonomous, a {GAME_SHAPE.transition}
-      transition, then {GAME_SHAPE.teleop} of driver control.
-    </p>
-
-    <div class="season__status">
-      <p class={published ? 'season__flag season__flag--live' : 'season__flag'}>
-        {published ? 'Game rules published' : 'Game rules not published yet'}
-      </p>
-      <p>
-        {published
-          ? `Manual ${MANUAL_VERSION} is indexed, including the game sections. Refreshed ${CORPUS_UPDATED}. Answers below explain it in their own words and link the original.`
-          : 'The indexed manual does not carry the game sections yet, so nobody — including this site — can tell you how BIOBUZZ is played. Anything claiming otherwise is guessing.'}
-        {sections && ` ${sections} sections are indexed today.`}
-      </p>
+    <h1 class="hero__title rise d2"><span class="grad-text">{SEASON.game}</span></h1>
+    <p class="hero__by rise d2">presented by {SEASON.presentedBy}</p>
+    <p class="hero__lede rise d3">{SEASON.theme}</p>
+    <div class="hero__cta rise d4">
+      <a class="btn btn--primary" href={`/ask?q=${encodeURIComponent(ANGLES[0].q)}`}>Ask about {SEASON.game}</a>
+      <a class="btn" href="#changes">What changed</a>
     </div>
+  </section>
 
-    <h2>Where to start</h2>
-    <p>
-      Kickoff answers the big question and opens a hundred smaller ones. These are the ones worth
-      asking in week one — how scoring actually breaks down, what the two SCORING ELEMENTS demand
-      of an intake, and what R105 now permits once the MATCH starts. Each runs through the normal
-      ask flow, so the answer arrives with the manual section behind it rather than as a claim you
-      have to trust.
-    </p>
+  <section class="wrap block" aria-labelledby="game-h">
+    <h2 id="game-h" class="sr-only">The game at a glance</h2>
+    <ul class="facts" role="list">
+      {FACTS.map((f, i) => (
+        <li class={`glass fact rise d${i + 2}`}>
+          <span class="eyebrow">{f.label}</span>
+          <span class="fact__n">{f.n}</span>
+          <span class="fact__unit">{f.unit}</span>
+        </li>
+      ))}
+    </ul>
 
-    <ol class="season__angles">
-      {ANGLES.map((a) => (
+    <div class="shape">
+      <div class="glass shape__card">
+        <p class="eyebrow">How a MATCH plays</p>
+        <p class="shape__text">{GAME_SHAPE.summary}</p>
+      </div>
+      <div class="glass status">
+        <p class={published ? 'status__flag status__flag--live' : 'status__flag'}>
+          {published ? 'Game rules indexed' : 'Game rules not published yet'}
+        </p>
+        <p>
+          {published
+            ? `Manual ${MANUAL_VERSION}, refreshed ${CORPUS_UPDATED}. Answers explain it in their own words and link the original.`
+            : 'The indexed manual does not include the game sections yet. Anything describing how BIOBUZZ is played is guessing.'}
+          {sections && ` ${sections} sections indexed.`}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap block" aria-labelledby="start-h">
+    <header class="head">
+      <p class="eyebrow">Where to start</p>
+      <h2 id="start-h">Questions worth asking in week one.</h2>
+      <p>Each opens a cited answer, with the manual section beside it.</p>
+    </header>
+    <ol class="angles" role="list">
+      {ANGLES.map((a, i) => (
         <li>
-          <a href={`/ask?q=${encodeURIComponent(a.q)}`}>{a.q}</a>
-          <p>{a.why}</p>
+          <a class="glass angle" href={`/ask?q=${encodeURIComponent(a.q)}`}>
+            <span class="angle__n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="angle__q">{a.q}</span>
+            <span class="angle__why">{a.why}</span>
+            <svg class="angle__go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
         </li>
       ))}
     </ol>
+  </section>
 
-    <h2>What changed from DECODE</h2>
-    <p>
-      {CHANGE_COUNT} differences between the DECODE manual and BIOBUZZ, compiled by
-      the team from the V0 preseason manual. This is a historical year-to-year comparison;
-      rule wording and page numbers may have changed in subsequent updates. Use the current
-      manual and Team Q&amp;A for a decision at competition. Rule and page numbers are kept exactly so you can open the manual and
-      check a line rather than take this on trust — this is our reading of the changes,
-      not a <em>FIRST</em> publication, and where the two disagree the manual is right.
-    </p>
+  <section class="wrap block" id="changes" aria-labelledby="changes-h">
+    <header class="head">
+      <p class="eyebrow">What changed from DECODE</p>
+      <h2 id="changes-h">{CHANGE_COUNT} differences, rule by rule.</h2>
+      <p>
+        Compiled by the team from the V0 preseason manual — our reading, not a <em>FIRST</em>
+        publication. Rule and page numbers are kept exactly so you can check each line. Wording may
+        have changed since; where this and the manual disagree, the manual is right. Use the current
+        manual and Team Q&amp;A for any decision at competition.
+      </p>
+    </header>
 
-    {(['major', 'robot', 'minor'] as const).map((group) => (
-      <section class="changes">
-        <h3>
-          {group === 'major' ? 'Major changes' : group === 'robot' ? 'Robot changes' : 'Minor changes'}
-          <span>{MANUAL_CHANGES[group].length}</span>
-        </h3>
-        <ul>
-          {MANUAL_CHANGES[group].map((c) => (
-            <li>
-              <p class="changes__head"><strong>{c.title}</strong> <code>{c.ref}</code></p>
-              {c.points.length > 0 && (
-                <ul class="changes__points">{c.points.map((t) => <li>{t}</li>)}</ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
-
-    <p class="season__note">
-      Each question runs through the normal ask flow, so every claim comes back with the manual
-      section behind it. This page deliberately contains no analysis of its own: a confident
-      unsourced take on a four-day-old game is exactly the thing this site exists not to produce.
-    </p>
+    <div class="groups">
+      {GROUPS.map((g) => (
+        <details class="glass group" open={g.open}>
+          <summary>
+            <h3>{g.title}</h3>
+            <span class="group__count">{MANUAL_CHANGES[g.id].length}</span>
+            <svg class="group__chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M3.5 5.25 7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </summary>
+          <ul class="changes" role="list">
+            {MANUAL_CHANGES[g.id].map((c) => (
+              <li>
+                <p class="change__head"><strong>{c.title}</strong> <code>{c.ref}</code></p>
+                {c.points.length > 0 && (
+                  <ul class="change__points">{c.points.map((t) => <li>{t}</li>)}</ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
   </section>
 </Base>
 
 <style>
-  .season__status {
-    border: 1px solid var(--rule); border-radius: var(--r-md);
-    padding: 0.9rem 1.1rem; margin: 1.6rem 0 2rem;
+  /* .section/.page-head reset padding-inline, so they cannot share an element with .wrap. */
+  .block { padding-block: clamp(2rem, 5vw, 4rem); }
+  /* --- hero --------------------------------------------------------------- */
+  /* The season wears the blue tile from the home page wall. */
+  .hero {
+    width: calc(100% - 2 * var(--gutter));
+    max-width: calc(88rem - 2 * var(--gutter));
+    margin: clamp(1rem, 2.5vw, 1.75rem) auto 0;
+    padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 6vw, 4.5rem);
+    border-radius: var(--r-xl);
+    color: #000;
+    background:
+      linear-gradient(rgba(0, 0, 0, .07) 1px, transparent 1px) 0 0 / 4rem 4rem,
+      linear-gradient(90deg, rgba(0, 0, 0, .07) 1px, transparent 1px) 0 0 / 4rem 4rem,
+      var(--blue);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
-  .season__status p { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
-  .season__flag {
-    font-family: var(--type-mono); font-size: 0.72rem; letter-spacing: 0.05em;
-    text-transform: uppercase; color: var(--warn); margin-bottom: 0.4rem !important;
+  .dot-wait { width: .45rem; height: .45rem; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px var(--warn-wash); }
+  .hero__title {
+    margin-top: 1.4rem;
+    font-size: clamp(3.4rem, 15vw, 10rem);
+    line-height: .86;
+    letter-spacing: -0.06em;
+    font-weight: 800;
+    font-stretch: 125%;
+    color: #000;
+    padding-bottom: .06em; /* keeps descenders inside the clipped gradient */
   }
-  .season__flag--live { color: var(--accent); }
+  .hero__by { margin: .6rem 0 0; font-size: clamp(1rem, 1.8vw, 1.2rem); font-weight: 560; color: rgba(0, 0, 0, .6); letter-spacing: -0.01em; }
+  .hero__lede {
+    max-width: 34rem;
+    margin: 1.4rem 0 0;
+    font-family: var(--type-display);
+    font-size: clamp(1.2rem, 2.4vw, 1.55rem);
+    line-height: 1.35;
+    letter-spacing: -0.022em;
+    color: rgba(0, 0, 0, .78);
+  }
+  .hero .grad-text { color: #000; }
+  .hero .chip { color: #000; background: rgba(255, 255, 255, .55); box-shadow: none; }
+  .hero .btn { color: #000; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .55); }
+  .hero .btn--primary { color: #fff; background: #000; box-shadow: none; }
+  .hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
 
-  .season__angles { margin: 1.4rem 0 0; padding-left: 1.1rem; display: grid; gap: 1.1rem; }
-  .season__angles li::marker { color: var(--ink-3); font-family: var(--type-mono); font-size: 0.8rem; }
-  .season__angles a { font-size: 1rem; color: var(--ink); border-bottom: 1px solid var(--rule-strong); }
-  .season__angles a:hover { color: var(--accent); border-color: var(--accent); }
-  .season__angles p { margin: 0.3rem 0 0; font-size: 0.86rem; color: var(--ink-3); max-width: 62ch; }
+  /* --- key facts ---------------------------------------------------------- */
+  .facts {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem;
+  }
+  .fact {
+    display: flex; flex-direction: column;
+    padding: 1.4rem 1.5rem 1.5rem;
+    border-radius: var(--r-xl);
+    min-height: 11rem;
+    color: #000;
+    background: var(--fact, var(--cyan));
+    box-shadow: none;
+  }
+  .fact:nth-child(2) { --fact: var(--green); }
+  .fact:nth-child(3) { --fact: var(--lime); }
+  .fact:nth-child(4) { --fact: var(--cream); }
+  .fact .eyebrow { color: #000; }
+  .fact .eyebrow::before { background: #000; }
+  .fact .fact__unit { color: rgba(0, 0, 0, .65); }
+  .fact__n {
+    margin-top: auto;
+    font-family: var(--type-display);
+    font-size: clamp(2.8rem, 5.4vw, 4rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .fact__unit { margin-top: .35rem; font-size: .92rem; font-weight: 560; color: var(--ink-2); }
 
-  .changes { margin-top: 1.8rem; }
-  .changes h3 {
-    display: flex; align-items: baseline; gap: 0.55rem;
-    font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--ink-3); padding-bottom: 0.45rem; margin-bottom: 0.9rem;
-    border-bottom: 1px solid var(--rule);
+  .shape { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
+  .shape__card, .status { padding: clamp(1.4rem, 3vw, 2rem); border-radius: var(--r-xl); }
+  .shape__text {
+    margin: .8rem 0 0;
+    font-family: var(--type-display);
+    font-size: clamp(1.05rem, 1.7vw, 1.25rem);
+    line-height: 1.5;
+    letter-spacing: -0.016em;
+    color: var(--ink);
   }
-  .changes h3 span {
-    font-family: var(--type-mono); font-size: 0.7rem; letter-spacing: 0;
-    color: var(--ink-4); border: 1px solid var(--rule-strong);
-    border-radius: 999px; padding: 0 0.4rem;
+  .status p { margin: 0; font-size: .92rem; color: var(--ink-2); }
+  .status .status__flag {
+    margin-bottom: .6rem;
+    font-size: .72rem; font-weight: 650;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--warn);
   }
-  .changes > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-  .changes__head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
-  .changes__head strong { font-weight: 500; }
-  .changes__head code {
-    font-family: var(--type-mono); font-size: 0.72rem; color: var(--ink-3);
-    border: 1px solid var(--rule); border-radius: 4px; padding: 0 0.32rem;
+  .status .status__flag--live { color: var(--accent); }
+
+  /* --- section heads ------------------------------------------------------ */
+  .head { max-width: 44rem; margin-bottom: clamp(1.5rem, 3vw, 2.2rem); }
+  .head h2 { margin-top: .7rem; }
+  .head p:not(.eyebrow) { margin: .9rem 0 0; color: var(--ink-2); font-size: 1rem; }
+
+  /* --- where to start ----------------------------------------------------- */
+  .angles {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;
+  }
+  .angles li { display: flex; }
+  .angle {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+    grid-template-areas: 'n q go' '. why go';
+    column-gap: .6rem;
+    row-gap: .4rem;
+    padding: 1.3rem 1.4rem;
+    border-radius: var(--r-lg);
+    transition: transform .4s var(--spring), background .2s var(--ease);
+  }
+  .angle:hover { background: var(--glass-bg-strong); }
+  .angle:active { transform: scale(.985); }
+  .angle__n { grid-area: n; font-family: var(--type-mono); font-size: .78rem; color: var(--ink-4); padding-top: .2rem; }
+  .angle__q { grid-area: q; font-weight: 620; font-size: 1.02rem; letter-spacing: -0.015em; line-height: 1.35; }
+  .angle__why { grid-area: why; font-size: .88rem; color: var(--ink-3); line-height: 1.5; }
+  .angle__go { grid-area: go; align-self: center; color: var(--ink-4); transition: transform .35s var(--spring), color .2s; }
+  .angle:hover .angle__go { color: var(--accent); transform: translateX(3px); }
+
+  /* --- what changed ------------------------------------------------------- */
+  .groups { display: grid; gap: 1rem; }
+  .group { border-radius: var(--r-xl); }
+  .group summary {
+    display: flex; align-items: center; gap: .7rem;
+    min-height: 44px;
+    padding: 1.15rem 1.5rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: inherit;
+  }
+  .group summary::-webkit-details-marker { display: none; }
+  .group h3 { font-size: 1.15rem; }
+  .group__count {
+    padding: .1rem .55rem; border-radius: var(--r-pill);
+    font-size: .76rem; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-strong);
+  }
+  .group__chev { margin-left: auto; color: var(--ink-3); transition: transform .35s var(--ease); }
+  .group[open] .group__chev { transform: rotate(180deg); }
+
+  .changes { list-style: none; margin: 0; padding: 0 1.5rem 1rem; }
+  .changes > li { padding: 1.1rem 0; border-top: 1px solid var(--rule); }
+  .change__head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; }
+  .change__head strong { font-weight: 620; letter-spacing: -0.012em; }
+  .change__head code {
+    font-size: .72rem; color: var(--ink-3);
+    padding: .1rem .5rem; border-radius: var(--r-pill);
+    box-shadow: inset 0 0 0 1px var(--rule-strong);
     white-space: nowrap;
   }
-  .changes__points { margin: 0.35rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
-  .changes__points li { font-size: 0.87rem; color: var(--ink-2); line-height: 1.55; }
+  .change__points { margin: .55rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+  .change__points li { font-size: .9rem; color: var(--ink-2); line-height: 1.55; }
+  .change__points li::marker { color: var(--ink-4); }
 
-  .season__note { margin-top: 2rem; font-size: 0.84rem; color: var(--ink-3); max-width: 66ch; }
+  /* --- responsive --------------------------------------------------------- */
+  @media (max-width: 62rem) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shape { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 46rem) {
+    .angles { grid-template-columns: minmax(0, 1fr); }
+    .fact { min-height: 9rem; padding: 1.1rem 1.2rem 1.2rem; border-radius: var(--r-lg); }
+    .angle { grid-template-columns: 2rem minmax(0, 1fr) auto; padding: 1.1rem 1.1rem; }
+    .group summary { padding: 1rem 1.15rem; }
+    .changes { padding: 0 1.15rem .8rem; }
+    .hero__cta .btn { flex: 1 1 10rem; }
+  }
 </style>

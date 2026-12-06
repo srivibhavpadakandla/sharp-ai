@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadSpecs, saveSpecs, hasSpecs, FIELDS, type RobotSpecs as Specs } from '../lib/specs';
 import './robotspecs.css';
+import { IconRobot } from './icons';
 
 /**
  * Compact editor for the robot configuration. Collapsed by default so it never
@@ -26,12 +27,10 @@ export default function RobotSpecs({ onChange }: { onChange?: (s: Specs) => void
 
   return (
     <div className={`rs${open ? ' rs--open' : ''}`}>
-      <button type="button" className="rs__toggle" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="rs__toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <IconRobot width={15} height={15} />
+        {hasSpecs(specs) ? `Robot · ${filled}/${FIELDS.length}` : 'Your robot'}
         <span className="rs__dot" data-on={hasSpecs(specs)} />
-        {hasSpecs(specs)
-          ? `Your robot — ${filled} of ${FIELDS.length} set`
-          : 'Tell it about your robot'}
-        <span className="rs__chev">{open ? '−' : '+'}</span>
       </button>
 
       {open && (

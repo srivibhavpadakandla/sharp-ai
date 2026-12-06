@@ -1,133 +1,118 @@
 ---
 import Base from '../layouts/Base.astro';
 import CadViewer from '../components/CadViewer.tsx';
+
+/* The handful of Onshape features a student actually reaches for when
+   building an FTC robot, grouped by the order they are learned. Each entry
+   says what the feature is for, not just what it does. */
+const groups = [
+  {
+    title: 'Foundations',
+    items: [
+      ['Part Studios', 'One space holding several related parts, so mating faces come from the same sketch and cannot disagree.'],
+      ['Parametric modelling', 'The model is a recipe, not a drawing. Change an early number and everything downstream rebuilds.'],
+      ['Sketches', 'Fully constrain every sketch. One that is not fully defined will drift the next time you edit it.'],
+      ['Variables', 'Name a value once (#wall, #hole_clearance) and use it everywhere, so a tolerance change is one edit.'],
+    ],
+  },
+  {
+    title: 'Making solids',
+    items: [
+      ['Extrude', 'Push a closed sketch a distance. Plates, brackets, spacers, and every cut-through pocket.'],
+      ['Revolve', 'Spin a profile about an axis. Shafts, pulleys, spools and bushings.'],
+      ['Sweep', 'Drag a profile along a path. Tube runs, bent brackets and belt or cable clearance.'],
+      ['Hole', 'A real hole with clearance or tap size, counterbore and depth. Use it instead of an extruded circle.'],
+    ],
+  },
+  {
+    title: 'Refining',
+    items: [
+      ['Fillet', 'Round an edge. Inside corners for strength, outside corners for hands and wiring.'],
+      ['Chamfer', 'An angled edge. Lead-ins on shafts and bores, and easier to machine than a fillet.'],
+      ['Shell', 'Hollow a solid to a wall thickness. Fails if the wall is thicker than the smallest inside radius.'],
+      ['Rib', 'A thin web along the line where a part bends. Large gain in stiffness for very little mass.'],
+    ],
+  },
+  {
+    title: 'Repeating and combining',
+    items: [
+      ['Patterns', 'Linear, circular or along a curve. One edit updates every copy, which copy-and-paste does not.'],
+      ['Mirror', 'Reflect about a plane. Half of most robots is the mirror of the other half.'],
+      ['Boolean', 'Union, subtract, intersect. Subtracting a modelled envelope is how clearance is guaranteed.'],
+      ['Imported parts', 'Use vendor STEP files: they are exact. STL is only triangles, so never dimension from it.'],
+    ],
+  },
+];
 ---
 <Base
   title="CAD viewer — Sharp AI"
   description="View the team's exported robot CAD in the browser. Drag in a glTF or STL export from Onshape; nothing is uploaded."
 >
-  <section class="wrap prose-page">
-    <p class="eyebrow">CAD</p>
-    <h1>Look at the robot.</h1>
-    <p class="lede">
-      Export a part, an assembly or the whole robot from Onshape and look at it here,
-      on our own site, without an Onshape account or a CAD install. Useful for design
-      review, for a new member who has not been given access yet, and for arguing about
-      a mechanism from a phone.
+  <section class="wrap page-head page-head--cyan">
+    <p class="eyebrow rise">CAD</p>
+    <h1 class="rise d1">Look at the robot.</h1>
+    <p class="rise d2">
+      Open a part, an assembly or the whole robot exported from Onshape, with no account
+      or CAD install. For design review, for new members without access yet, and for
+      arguing about a mechanism from a phone.
     </p>
+  </section>
 
+  <section class="wrap rise d3" aria-label="CAD viewer">
     <CadViewer client:only="react" />
+  </section>
 
-    <div class="cadref">
-      <h2>What Onshape can actually do</h2>
-      <p class="cadref__intro">
-        The viewer above shows finished geometry. This is the feature set that produced
-        it. Onshape is free for FTC teams and runs in a browser, which is why it is the
-        practical default, but the features below exist under the same names in Fusion,
-        SolidWorks and Inventor. Ask Sharp about any of them.
+  <section class="wrap section cadref" aria-labelledby="cadref-title">
+    <header class="cadref__head">
+      <p class="eyebrow">Onshape basics</p>
+      <h2 id="cadref-title">The features that build a robot.</h2>
+      <p>
+        The sixteen you will use most. The same names exist in Fusion, SolidWorks and
+        Inventor. Ask Sharp about any of them.
       </p>
+    </header>
 
-      <div class="cadref__grid">
-        <section class="cadref__group">
-          <h3>Core CAD</h3>
+    <div class="cadref__grid">
+      {groups.map((g) => (
+        <section class="cadref__card glass">
+          <h3>{g.title}</h3>
           <dl>
-            <dt>Part Studios</dt><dd>One space holding several related parts, so mating faces are built from the same sketch and cannot disagree.</dd>
-            <dt>Parametric modelling</dt><dd>The model is a recipe rather than a drawing. Change an early number and everything downstream rebuilds.</dd>
-            <dt>Sketching</dt><dd>2D profiles locked down by dimensions and constraints. A sketch that is not fully defined moves when you edit it.</dd>
+            {g.items.map(([term, def]) => (
+              <div class="cadref__item">
+                <dt>{term}</dt>
+                <dd>{def}</dd>
+              </div>
+            ))}
           </dl>
         </section>
-
-        <section class="cadref__group">
-          <h3>Creating solids</h3>
-          <dl>
-            <dt>Extrude</dt><dd>Push a closed sketch a distance. Plates, brackets, blocks, and every hole cut in reverse.</dd>
-            <dt>Revolve</dt><dd>Spin a profile about an axis. Shafts, spools, pulleys, spacers.</dd>
-            <dt>Sweep</dt><dd>Drag a profile along a path. Tube runs, bent brackets, belt clearance.</dd>
-            <dt>Loft</dt><dd>Blend between different profiles. Transitions, funnels, tapered guides.</dd>
-          </dl>
-        </section>
-
-        <section class="cadref__group">
-          <h3>Modifying solids</h3>
-          <dl>
-            <dt>Fillet</dt><dd>Round an edge. Internal corners for strength, external corners for hands and wiring.</dd>
-            <dt>Chamfer</dt><dd>Cut an angled edge. Lead-ins on shafts and bores, and easier to machine than a fillet.</dd>
-            <dt>Shell</dt><dd>Hollow a solid to a wall thickness. Fails when the wall exceeds the smallest internal radius.</dd>
-            <dt>Draft</dt><dd>Angle a face so it releases from a mould, or so an overhang prints without support.</dd>
-            <dt>Rib</dt><dd>A thin web that stiffens exactly along the line where a part bends, for very little mass.</dd>
-            <dt>Hole</dt><dd>A specified hole carrying clearance or tap size, counterbore and depth. Not an extruded circle.</dd>
-          </dl>
-        </section>
-
-        <section class="cadref__group">
-          <h3>Repeating and combining</h3>
-          <dl>
-            <dt>Patterns</dt><dd>Linear, circular and curve. One edit updates every instance, which a copy does not.</dd>
-            <dt>Boolean operations</dt><dd>Union, subtract, intersect. Subtracting a modelled envelope is how clearance is guaranteed.</dd>
-            <dt>Mirror</dt><dd>Reflect about a datum plane. Half a robot is usually the mirror of the other half.</dd>
-            <dt>Transform</dt><dd>Translate, rotate or copy whole bodies. For positioning finished parts, not for building them.</dd>
-            <dt>Move face</dt><dd>Push or rotate a face without editing its sketch. For geometry whose dimensions you cannot reach.</dd>
-          </dl>
-        </section>
-
-        <section class="cadref__group">
-          <h3>Geometry you did not author</h3>
-          <dl>
-            <dt>Direct editing</dt><dd>Editing shape that has no feature history, such as a vendor STEP file.</dd>
-            <dt>Imported geometry</dt><dd>STEP carries exact geometry and is what you want. STL is triangles, so never dimension from it.</dd>
-            <dt>Surface modelling</dt><dd>Zero-thickness geometry, then thickened. Right for sheet material and for repairing imports.</dd>
-            <dt>Mesh workflows</dt><dd>Scans and downloaded STLs are reference for bulk and clearance, not a parametric model.</dd>
-          </dl>
-        </section>
-
-        <section class="cadref__group">
-          <h3>Driving the model</h3>
-          <dl>
-            <dt>Variables</dt><dd>A named value defined once and used everywhere, so a tolerance change is one line.</dd>
-            <dt>Expressions</dt><dd>Arithmetic in a dimension field. Records the relationship rather than today's answer.</dd>
-            <dt>Equations</dt><dd>One dimension driving another, so a longer rail gains the right number of holes by itself.</dd>
-            <dt>Reference geometry</dt><dd>Planes and axes. Construction scaffolding with no mass that features can safely attach to.</dd>
-          </dl>
-        </section>
-      </div>
-
+      ))}
     </div>
-
   </section>
 </Base>
 
 <style>
-  .cadref { margin-top: 3.5rem; border-top: 1px solid var(--rule); padding-top: 2.5rem; }
-  .cadref h2 { margin: 0 0 0.75rem; }
-  .cadref__intro { color: var(--ink-2); max-width: var(--measure); margin: 0 0 2.25rem; }
+  .cadref { padding-bottom: 0; }
+  .cadref__head { margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
+  .cadref__head h2 { margin-top: 0.6rem; }
+  .cadref__head p:last-child { max-width: 40rem; margin: 0.8rem 0 0; color: var(--ink-2); }
 
   .cadref__grid {
-    display: grid; gap: 2rem 2.5rem;
-    /* min() so the column can go under 19rem when the screen is narrower than
-       one. Without it the 304px floor is wider than a 320px phone's content
-       box, and the whole page scrolled sideways by 4px — the kind of drift
-       that makes a site feel broken without ever looking broken. */
-    grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+    display: grid;
+    gap: 1rem;
+    /* min() so a column can shrink below 17rem on a 320px phone instead of
+       pushing the page sideways. */
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   }
 
-  .cadref__group h3 {
-    font-family: var(--type-mono);
-    font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  .cadref__card { padding: clamp(1.15rem, 2.4vw, 1.5rem); border-radius: var(--r-lg); }
+  .cadref__card h3 {
+    font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--accent);
-    margin: 0 0 0.9rem; padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--rule);
+    margin: 0 0 1rem;
   }
 
-  .cadref__group dl { margin: 0; }
-  .cadref__group dt {
-    font-weight: 600; color: var(--ink);
-    margin-top: 0.95rem;
-  }
-  .cadref__group dt:first-of-type { margin-top: 0; }
-  .cadref__group dd {
-    margin: 0.2rem 0 0; color: var(--ink-3);
-    font-size: 0.94rem; line-height: 1.5;
-  }
-
-  .cadref__foot { margin-top: 2.5rem; color: var(--ink-3); }
+  .cadref__card dl { margin: 0; display: grid; gap: 0.85rem; }
+  .cadref__item + .cadref__item { padding-top: 0.85rem; border-top: 1px solid var(--rule); }
+  .cadref__card dt { font-weight: 600; font-size: 0.95rem; color: var(--ink); letter-spacing: -0.012em; }
+  .cadref__card dd { margin: 0.2rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--ink-3); }
 </style>

@@ -291,7 +291,9 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
     return streamPrerendered(cached, cors, { cached: true });
   }
 
-  await rl.commit();
+  // Counting the question does not change the answer, so it no longer holds
+  // up retrieval. The limit was already checked above.
+  ctx.waitUntil(rl.commit().catch((err) => console.error('rate commit failed', err.message)));
 
   // A question about a library we know is unindexed must not be answered from
   // whatever happens to be nearby. Checked before retrieval so no LLM budget
@@ -403,7 +405,8 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   const canAfford = budgetLeft >= 3;          // plan + rerank + the answer
   if (throttled || !canAfford) agent.yielded = true;
   if (String(env.AGENTIC ?? 'true') !== 'false' && !throttled && canAfford
-      && (isFollowUp || needsEscalation(question, stats, gate))) {
+      // An off-topic follow-up has nothing in the index to search again for.
+      && ((isFollowUp && !offTopic) || needsEscalation(question, stats, gate))) {
     try {
       const planBudget = await reserveLlmCall(env);
       if (planBudget.granted) {

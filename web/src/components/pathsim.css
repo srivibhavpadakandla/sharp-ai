@@ -1,291 +1,514 @@
+/* ===========================================================================
+   Path planner — Liquid Glass
+
+   One glass panel: the field and its transport on the left (sticky, so it
+   stays in view while the inspector scrolls with the page), the inspector on
+   the right as a single inset surface divided by hairlines. Tokens only; the
+   field itself is a dark plate in both themes because the drawing is
+   light-on-dark (see the canvas rule below).
+   =========================================================================== */
+
+/* --- page ------------------------------------------------------------------ */
+
+
+.plan { padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+/* The page is bare (no footer), so Base gives main no room for the phone tab
+   bar. Reserve it here. */
+@media (max-width: 62rem) {
+  .plan { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+
+/* --- shell ----------------------------------------------------------------- */
+
 .sim {
-  /* Workspace, not page flow: the field holds still and only the control
-     column scrolls, the way a planner should behave. */
-  flex: 1; min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 26rem;
+  grid-template-columns: minmax(0, 1fr) 24rem;
   gap: 1.25rem;
-  align-items: stretch;
-  padding: 1rem clamp(0.75rem, 2vw, 1.4rem) 1rem;
+  align-items: start;
+  padding: 1.1rem;
+  border-radius: var(--r-xl);
 }
+
 .sim__stage {
-  min-height: 0; display: flex; flex-direction: column; justify-content: center;
+  position: sticky;
+  top: calc(var(--header-h) + 0.5rem);
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
 }
-.sim__side { overflow-y: auto; padding-right: 0.35rem; }
-.sim__side::-webkit-scrollbar { width: 8px; }
-.sim__side::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; }
-.sim__canvas {
-  /* Square, and bounded by the height of its column so the whole field is
-     always reachable without scrolling. */
-  width: 100%; max-width: min(100%, calc(100dvh - 12rem));
-  aspect-ratio: 1; display: block; margin: 0 auto;
-  border: 1px solid var(--rule); border-radius: var(--r-lg);
-  background: var(--paper-sunk); touch-action: none; cursor: crosshair;
+
+/* --- shared controls ------------------------------------------------------- */
+
+.sim input:not([type='range']):not([type='checkbox']):not([type='color']):not([type='file']),
+.sim select,
+.sim textarea {
+  width: 100%;
+  min-width: 0;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--glass-bg);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  color: var(--ink);
+  font: 500 0.84rem/1.2 var(--type-sans);
+  letter-spacing: -0.005em;
+  transition: box-shadow 0.2s var(--ease), background 0.2s var(--ease);
 }
+.sim input[type='number'] {
+  font-family: var(--type-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+/* Spinners eat a third of a narrow cell; arrow keys still step the value. */
+.sim input[type='number']::-webkit-inner-spin-button,
+.sim input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sim input::placeholder, .sim textarea::placeholder { color: var(--ink-4); }
+.sim input:not([type='range']):not([type='checkbox']):focus,
+.sim select:focus,
+.sim textarea:focus {
+  outline: none;
+  background: var(--glass-bg-strong);
+  box-shadow: inset 0 0 0 1px var(--cyan), 0 0 0 3px rgba(79, 195, 232, 0.24);
+}
+.sim select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 1.9rem;
+  cursor: pointer;
+  /* Mid grey reads on both themes; a native arrow cannot be recoloured. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238592a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+.sim option { background: var(--paper-raised); color: var(--ink); }
+
+.sim input[type='checkbox'] { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); flex: none; }
+
+.sim input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sim input[type='range']::-webkit-slider-runnable-track {
+  height: 4px; border-radius: var(--r-sm); background: var(--rule-strong);
+}
+.sim input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.2rem; height: 1.2rem; margin-top: calc(2px - 0.6rem);
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  transition: transform 0.3s var(--spring);
+}
+.sim input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
+.sim input[type='range']::-moz-range-track { height: 4px; border-radius: var(--r-sm); background: var(--rule-strong); }
+.sim input[type='range']::-moz-range-progress { height: 4px; border-radius: var(--r-sm); background: var(--accent); }
+.sim input[type='range']::-moz-range-thumb {
+  width: 1.2rem; height: 1.2rem; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+.sim input[type='range']:focus-visible { outline: none; }
+.sim input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(79, 195, 232, 0.5); }
+.sim input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px rgba(79, 195, 232, 0.5); }
+
+/* A capsule well: field group, tools and transport share it. */
+.sim__fieldgroup,
+.sim__tools,
 .sim__transport {
-  display: flex; align-items: center; gap: 0.85rem; margin-top: 0.85rem;
-}
-.sim__transport input[type='range'] { flex: 1; accent-color: var(--accent); }
-.sim__play {
-  border: 1px solid var(--rule); background: var(--paper-raised); color: var(--ink);
-  border-radius: var(--r-pill); padding: 0.34rem 0.95rem; font-size: 0.85rem; cursor: pointer;
-  min-width: 4.6rem;
-}
-.sim__play:hover { border-color: var(--accent); }
-.sim__read { font-family: var(--type-mono); font-size: 0.74rem; color: var(--ink-3); white-space: nowrap; }
-
-/* min-width:0 on both the column and the cards. Grid items default to
-   min-width:auto, so the <pre> of generated Java — white-space:pre, with long
-   lines — set the column's min-content width and pushed it 250px past its own
-   400px track, clipping the waypoint inputs off the right of the page. */
-.sim__side { display: grid; gap: 1rem; min-width: 0; }
-.sim__card {
-  border: 1px solid var(--rule); border-radius: var(--r-lg);
-  background: var(--paper-raised); padding: 1rem 1.1rem; min-width: 0;
-}
-.sim__card h2 {
-  font-family: var(--type-sans); font-size: 0.72rem; font-weight: 600;
-  letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3);
-  margin: 0 0 0.7rem;
-}
-.sim__row { display: flex; gap: 0.7rem; }
-.sim__row label, .sim__end {
-  flex: 1; display: grid; gap: 0.3rem; font-size: 0.78rem; color: var(--ink-2);
-}
-.sim__hint { font-size: 0.75rem; color: var(--ink-3); margin: 0.55rem 0 0; }
-
-.sim input[type='number'], .sim input[type='text'], .sim select, .sim__name {
-  width: 100%; min-width: 0; background: var(--paper-sunk); color: var(--ink);
-  border: 1px solid var(--rule); border-radius: 7px;
-  padding: 0.3rem 0.45rem; font-size: 0.8rem; font-family: var(--type-mono);
-}
-.sim input:focus, .sim select:focus { outline: none; border-color: var(--accent); }
-
-.sim__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.sim__list li {
-  display: grid; grid-template-columns: 1.4rem minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) 1.3rem;
-  gap: 0.3rem; align-items: center;
-}
-.sim__list li > button:first-child {
-  border: 1px solid var(--rule); background: transparent; color: var(--ink-3);
-  border-radius: 50%; width: 1.4rem; height: 1.4rem; font-size: 0.7rem; cursor: pointer; padding: 0;
-}
-.sim__list li.is-on > button:first-child { border-color: var(--accent); color: var(--accent); }
-.sim__del {
-  border: 0; background: transparent; color: var(--ink-3); cursor: pointer; font-size: 1rem; padding: 0;
-}
-.sim__del:disabled { opacity: 0.3; cursor: default; }
-.sim__labels {
-  display: grid; grid-template-columns: 1.4rem minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) 1.3rem;
-  gap: 0.3rem; margin-top: 0.35rem; padding-left: 1.7rem;
-  font-size: 0.65rem; color: var(--ink-4); font-family: var(--type-mono);
-}
-.sim__labels span:first-child { grid-column: 2; }
-.sim__add {
-  margin-top: 0.75rem; width: 100%; border: 1px dashed var(--rule); background: transparent;
-  color: var(--ink-2); border-radius: 9px; padding: 0.4rem; font-size: 0.8rem; cursor: pointer;
-}
-.sim__add:hover { border-color: var(--accent); color: var(--accent); }
-
-.sim__seg { display: grid; gap: 0.65rem; }
-.sim__check { display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--ink-2); }
-.sim__check input { width: auto; accent-color: var(--accent); }
-.sim__end input[type='range'] { accent-color: var(--accent); }
-
-.sim__warn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.sim__warn li {
-  font-size: 0.8rem; color: var(--ink-2); padding-left: 0.9rem; position: relative; line-height: 1.45;
-}
-.sim__warn li::before {
-  content: ''; position: absolute; left: 0; top: 0.45rem;
-  width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
-}
-.sim__warn li.is-err::before { background: #ff8f6b; }
-
-.sim__codehead { display: flex; align-items: center; justify-content: space-between; }
-.sim__codehead h2 { margin-bottom: 0; }
-.sim__codehead button {
-  border: 1px solid var(--rule); background: transparent; color: var(--ink-2);
-  border-radius: var(--r-pill); padding: 0.2rem 0.7rem; font-size: 0.75rem; cursor: pointer;
-}
-.sim__codehead button:hover { border-color: var(--accent); color: var(--accent); }
-.sim__code {
-  margin: 0.7rem 0 0; max-height: 22rem; overflow: auto;
-  background: var(--paper-sunk); border: 1px solid var(--rule); border-radius: 9px;
-  padding: 0.8rem; font-family: var(--type-mono); font-size: 0.72rem; line-height: 1.55;
-  color: var(--ink-2); white-space: pre; max-width: 100%;
+  border-radius: var(--r-pill);
+  background: var(--glass-bg);
+  box-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-@media (max-width: 62rem) {
-  .sim { grid-template-columns: minmax(0, 1fr); padding-bottom: 2rem; }
-  .sim__stage { min-height: auto; }
-  .sim__side { overflow: visible; }
-}
+/* --- toolbar --------------------------------------------------------------- */
 
-.sim__share {
-  margin-top: 0.8rem; width: 100%;
-  border: 1px solid var(--rule); background: var(--paper-sunk); color: var(--ink-2);
-  border-radius: var(--r-pill); padding: 0.42rem; font-size: 0.8rem; cursor: pointer;
-  transition: border-color 0.18s var(--ease), color 0.18s var(--ease);
-}
-.sim__share:hover { border-color: var(--accent); color: var(--accent); }
+.sim__toolbar { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 
-.sim__paste {
-  width: 100%; min-height: 7rem; resize: vertical;
-  background: var(--paper-sunk); color: var(--ink);
-  border: 1px solid var(--rule); border-radius: 9px;
-  padding: 0.6rem 0.7rem; font-family: var(--type-mono); font-size: 0.72rem; line-height: 1.5;
-}
-.sim__paste:focus { outline: none; border-color: var(--accent); }
-.sim__paste::placeholder { color: var(--ink-4); }
-
-/* On a phone the generated Java is better wrapped than side-scrolled. Left as
-   `pre`, the <code> measured 586px inside a 390pt viewport and Chromium widened
-   the whole layout viewport to fit it, zooming the entire page out. */
-@media (max-width: 62rem) {
-  .sim__code { white-space: pre-wrap; overflow-wrap: anywhere; }
-  /* The readout is nowrap so it never reflows mid-drag on a desktop, but on a
-     phone that pushed it 90px past the page edge, and Chromium widened the
-     layout viewport to fit — zooming the whole page out. Give it its own row. */
-  .sim__transport { flex-wrap: wrap; }
-  .sim__read { white-space: normal; flex-basis: 100%; }
-}
-
-.sim__wait { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
-  font-size: 0.82rem; color: var(--ink-2); }
-.sim__wait span { display: flex; align-items: center; gap: 0.35rem; font-family: var(--type-mono); font-size: 0.75rem; color: var(--ink-3); }
-.sim__wait input { width: 4.2rem; }
-
-.sim__obs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.sim__obs li {
-  display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) 1.2rem;
-  gap: 0.3rem; align-items: center;
-}
-.sim__labels--obs {
-  grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) 1.2rem;
-  padding-left: 0;
-}
-.sim__labels--obs span:first-child { grid-column: 1; }
-
-/* --- Toolbar and panel shape, following the Pedro Pathing Visualizer's
-       information architecture (Apache-2.0, see NOTICE) in our palette. --- */
-.sim__toolbar {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; margin-bottom: 0.7rem;
-}
-.sim__clock {
-  font-family: var(--type-mono); font-size: 0.86rem; color: var(--ink-3);
-  display: flex; align-items: baseline; gap: 0.45rem;
-}
-.sim__clock strong { color: var(--ink); font-weight: 500; font-size: 0.95rem; }
-.sim__clock em { font-style: normal; color: var(--ink-4); font-size: 0.78rem; }
-.sim__tools { display: flex; gap: 0.35rem; }
-.sim__tools button {
-  min-width: 2rem; height: 2rem; padding: 0 0.45rem;
-  border: 1px solid var(--rule); border-radius: 9px;
-  background: var(--paper-raised); color: var(--ink-3);
-  font-family: var(--type-mono); font-size: 0.8rem; cursor: pointer;
-  transition: border-color 0.16s var(--ease), color 0.16s var(--ease);
-}
-.sim__tools button:hover { border-color: var(--accent); color: var(--accent); }
-.sim__tools button.is-on { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
-
-.sim__card h2 em {
-  font-style: normal; color: var(--ink-4); font-weight: 400; margin-left: 0.25rem;
-}
-.sim__sub { margin-top: 1rem !important; }
-.sim__posrow {
-  display: flex; gap: 0.9rem; flex-wrap: wrap;
-  font-family: var(--type-mono); font-size: 0.76rem; color: var(--ink-4);
-}
-.sim__posrow strong { color: var(--ink); font-weight: 500; margin-left: 0.25rem; }
-
-.sim__chainrow { display: flex; gap: 0.45rem; align-items: center; }
-.sim__chainrow select { flex: 1; min-width: 0; }
-.sim__chainrow input[type='color'] {
-  width: 2.1rem; height: 2.1rem; padding: 2px; flex: none; cursor: pointer;
-  background: var(--paper-sunk); border: 1px solid var(--rule); border-radius: 8px;
-}
-.sim__chainname { margin-top: 0.45rem; }
-.sim__chainbtns { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
-.sim__chainbtns button {
-  flex: 1; border: 1px solid var(--rule); background: var(--paper-sunk);
-  color: var(--ink-2); border-radius: 9px; padding: 0.34rem; font-size: 0.8rem; cursor: pointer;
-}
-.sim__chainbtns button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.sim__chainbtns button:disabled { opacity: 0.4; cursor: default; }
-
-.sim__action { display: grid; gap: 0.3rem; margin-top: 0.55rem; font-size: 0.8rem; color: var(--ink-2); }
-
-/* --- field backdrop ------------------------------------------------------- */
-/*
- * The field controls are one group, not three loose items. A native <select>
- * was rendering as a white OS dropdown in the middle of a dark toolbar, at a
- * different height to everything beside it — the single thing that made this
- * strip look unfinished.
- */
 .sim__fieldgroup {
-  display: inline-flex; align-items: stretch;
-  border: 1px solid var(--rule); border-radius: 9px;
-  background: var(--paper-raised); overflow: hidden;
+  display: inline-flex;
+  align-items: stretch;
+  height: 2.5rem;
+  min-width: 0;
+  overflow: hidden;
 }
-.sim__fieldgroup > * + * { border-left: 1px solid var(--rule); }
+.sim__fieldgroup > * + * { box-shadow: inset 1px 0 0 var(--rule); }
 
-.sim__field { position: relative; display: inline-flex; align-items: center; }
-.sim__field select {
-  appearance: none; -webkit-appearance: none;
-  font: inherit; font-size: 0.78rem; line-height: 1;
-  height: 2rem; padding: 0 1.7rem 0 0.7rem;
-  border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
-  max-width: 13rem; text-overflow: ellipsis;
+.sim__field { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.sim .sim__field select {
+  height: 100%;
+  max-width: 14rem;
+  padding: 0 2rem 0 1rem;
+  border-radius: var(--r-sm);
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 560;
+  text-overflow: ellipsis;
 }
-.sim__field select:hover { color: var(--accent); }
-.sim__field select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.sim__field option { background: var(--paper-raised); color: var(--ink); }
-/* Drawn, because a native arrow cannot be recoloured per theme. */
+.sim .sim__field select:focus { box-shadow: none; background: transparent; }
+.sim .sim__field select:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan); }
 .sim__field::after {
-  content: ''; position: absolute; right: 0.62rem; top: 50%;
-  width: 0.42rem; height: 0.42rem; margin-top: -0.28rem;
-  border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
-  transform: rotate(45deg); color: var(--ink-4); pointer-events: none;
+  content: '';
+  position: absolute; right: 0.9rem; top: 50%;
+  width: 0.4rem; height: 0.4rem; margin-top: -0.3rem;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  color: var(--ink-3);
+  pointer-events: none;
 }
 
 .sim__fieldimg {
-  display: inline-flex; align-items: center; gap: 0.34rem;
-  height: 2rem; padding: 0 0.7rem;
-  font: inherit; font-size: 0.78rem; line-height: 1;
-  background: transparent; color: var(--ink-3); cursor: pointer;
-  transition: color 0.16s var(--ease);
+  position: relative;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0 0.95rem;
+  font-size: 0.84rem; font-weight: 540; line-height: 1;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease);
 }
-.sim__fieldimg:hover { color: var(--accent); }
-.sim__fieldimg input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.sim__fieldimg:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sim__fieldimg:hover { color: var(--ink); background: var(--glass-lo); }
 .sim__fieldimg.is-on { color: var(--accent); }
+.sim__fieldimg input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sim__fieldimg:focus-within { box-shadow: inset 0 0 0 2px var(--cyan); }
 
 .sim__fieldclear {
-  height: 2rem; width: 1.9rem; padding: 0;
-  font: inherit; font-size: 0.95rem; line-height: 1; cursor: pointer;
-  border: 0; background: transparent; color: var(--ink-4);
-  transition: color 0.16s var(--ease);
+  width: 2.5rem; padding: 0; border: 0;
+  background: transparent; color: var(--ink-3);
+  font-size: 1.1rem; line-height: 1; cursor: pointer;
+  transition: color 0.2s var(--ease);
 }
 .sim__fieldclear:hover { color: var(--warn); }
 
-/* The strip reads left to right as: where you are, what you are over, tools. */
-.sim__toolbar { gap: 0.75rem; }
-.sim__toolbar .sim__clock { margin-right: auto; }
-.sim__toolbar .sim__tools { margin-left: auto; }
+.sim__status {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.8rem; font-weight: 560; color: var(--accent);
+  animation: sim-pop 0.4s var(--spring);
+}
+.sim__status:empty { display: none; }
+@keyframes sim-pop { from { opacity: 0; transform: scale(0.94); } }
+
+.sim__tools { display: inline-flex; gap: 0.1rem; padding: 0.2rem; margin-left: auto; flex: none; }
+.sim__status:not(:empty) + .sim__tools { margin-left: 0; }
+.sim__tools button {
+  display: inline-grid; place-items: center;
+  width: 2.1rem; height: 2.1rem; padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.35s var(--spring);
+}
+.sim__tools button:hover { background: var(--glass-bg-strong); color: var(--ink); }
+.sim__tools button:active { transform: scale(0.9); }
+.sim__tools button.is-on { color: var(--accent); background: var(--accent-wash); }
+
+/* --- the field ------------------------------------------------------------- */
+
+.sim__canvas {
+  /* The drawing reads its palette from here, so pin a light-on-dark one. */
+  --ink: #f2f5f9;
+  --accent: #6edb9a;
+  display: block;
+  width: 100%;
+  /* Square, and short enough that the whole field and its transport fit the
+     window under the header without scrolling. */
+  max-width: max(18rem, calc(100dvh - var(--header-h) - 12.5rem));
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: var(--r-md);
+  background: #0a0f16;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px -18px rgba(0, 0, 0, 0.7);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* --- transport ------------------------------------------------------------- */
+
+.sim__transport {
+  display: flex; align-items: center; gap: 0.85rem;
+  padding: 0.3rem 1rem 0.3rem 0.3rem;
+  min-width: 0;
+}
+.sim__transport input[type='range'] { flex: 1; min-width: 0; }
+.sim__play {
+  display: inline-grid; place-items: center;
+  width: 2.25rem; height: 2.25rem; padding: 0; flex: none;
+  border: 0; border-radius: 50%;
+  color: var(--on-grad); background: var(--grad-warm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px -8px rgba(79, 195, 232, 0.7);
+  cursor: pointer;
+  transition: transform 0.35s var(--spring), filter 0.2s var(--ease);
+}
+.sim__play:hover { filter: brightness(1.07); }
+.sim__play:active { transform: scale(0.9); }
+.sim__clock {
+  display: flex; align-items: baseline; gap: 0.3rem; flex: none;
+  font-family: var(--type-mono); font-size: 0.78rem; font-variant-numeric: tabular-nums;
+  color: var(--ink-3); white-space: nowrap;
+}
+.sim__clock strong { color: var(--ink); font-weight: 600; font-size: 0.86rem; }
+.sim__clock em { font-style: normal; color: var(--ink-4); margin-left: 0.35rem; }
+
+.sim__keys { text-align: center; margin: 0; }
+
+/* --- inspector ------------------------------------------------------------- */
+
+/* min-width:0 on the column and its sections: the generated Java's <pre> is
+   white-space:pre, and a grid item's default min-width:auto would let it push
+   the column wider than its track. */
+.sim__side {
+  display: grid;
+  min-width: 0;
+  padding: 0 1.1rem;
+  border-radius: var(--r-lg);
+  background: var(--glass-lo);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.sim__card { min-width: 0; padding: 1.1rem 0; }
+.sim__card + .sim__card { box-shadow: inset 0 1px 0 var(--rule); }
+
+.sim__card h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--type-sans);
+  font-size: 0.72rem; font-weight: 650;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-3);
+}
+.sim__card h2 em { font-style: normal; font-weight: 500; color: var(--ink-4); margin-left: 0.2rem; }
+.sim__card .sim__sub { margin-top: 1.1rem; }
+
+.sim__hint { margin: 0.7rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--ink-3); }
+
+.sim__posrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.sim__posrow > span {
+  display: flex; flex-direction: column; gap: 0.15rem;
+  font-size: 0.74rem; color: var(--ink-3);
+}
+.sim__posrow strong {
+  font-family: var(--type-mono); font-variant-numeric: tabular-nums;
+  font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink);
+}
+
+.sim__row { display: flex; gap: 0.6rem; }
+.sim__row + .sim__row { margin-top: 0.6rem; }
+.sim__row label, .sim__end {
+  flex: 1 1 0; min-width: 0;
+  display: grid; gap: 0.35rem;
+  font-size: 0.76rem; font-weight: 500; color: var(--ink-3);
+}
+
+/* Waypoints and obstacles: one grid shared by each row and its labels. */
+.sim__list, .sim__obs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.sim__list li, .sim__labels {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) 2rem;
+  gap: 0.35rem; align-items: center;
+}
+.sim__obs li, .sim__labels--obs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) 2rem;
+  gap: 0.35rem; align-items: center;
+}
+.sim__labels {
+  margin-bottom: 0.35rem;
+  font-family: var(--type-mono); font-size: 0.66rem; color: var(--ink-4);
+}
+.sim__labels span { padding-left: 0.6rem; }
+.sim__labels span:first-child { grid-column: 2; }
+.sim__labels--obs span:first-child { grid-column: 1; }
+
+.sim__list li > button:first-child {
+  width: 2rem; height: 2rem; padding: 0;
+  border: 0; border-radius: 50%;
+  background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--rule-strong);
+  color: var(--ink-2);
+  font-family: var(--type-mono); font-size: 0.74rem; font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.35s var(--spring);
+}
+.sim__list li > button:first-child:hover { color: var(--ink); background: var(--glass-bg-strong); }
+.sim__list li > button:first-child:active { transform: scale(0.9); }
+.sim__list li.is-on > button:first-child {
+  color: var(--on-grad); background: var(--grad-warm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.sim__del {
+  display: inline-grid; place-items: center;
+  width: 2rem; height: 2rem; padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink-3);
+  font-size: 1.1rem; line-height: 1; cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.sim__del:hover:not(:disabled) { color: var(--warn); background: var(--warn-wash); }
+.sim__del:disabled { opacity: 0.3; cursor: default; }
+
+.sim__add {
+  width: 100%; height: 2.25rem; margin-top: 0.7rem;
+  border: 1px dashed var(--rule-strong); border-radius: var(--r-pill);
+  background: transparent; color: var(--ink-2);
+  font-size: 0.84rem; font-weight: 560; cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.sim__add:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); background: var(--accent-wash); }
+.sim__add:disabled { opacity: 0.4; cursor: default; }
+
+/* Leg */
+.sim__seg { display: grid; gap: 0.7rem; }
+.sim__check {
+  display: flex; align-items: center; gap: 0.55rem;
+  font-size: 0.84rem; color: var(--ink-2); cursor: pointer;
+}
+.sim__wait {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  font-size: 0.84rem; color: var(--ink-2);
+}
+.sim__wait span {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-family: var(--type-mono); font-size: 0.78rem; color: var(--ink-3);
+}
+.sim .sim__wait input { width: 4.5rem; }
+.sim__end { font-size: 0.84rem; color: var(--ink-2); }
+
+/* Chains */
+.sim__chainrow { display: flex; gap: 0.45rem; align-items: center; }
+.sim__chainrow select { flex: 1; }
+.sim__chainrow input[type='color'] {
+  width: 2.25rem; height: 2.25rem; padding: 0.3rem; flex: none;
+  border: 0; border-radius: var(--r-sm);
+  background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--rule-strong);
+  cursor: pointer;
+}
+.sim__chainrow input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.sim__chainrow input[type='color']::-webkit-color-swatch { border: 0; border-radius: var(--r-sm); }
+.sim__chainrow input[type='color']::-moz-color-swatch { border: 0; border-radius: var(--r-sm); }
+.sim__chainname { margin-top: 0.45rem; }
+.sim__chainbtns { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+.sim__chainbtns button {
+  flex: 1; height: 2.1rem; padding: 0 0.6rem;
+  border: 0; border-radius: var(--r-pill);
+  background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--rule-strong);
+  color: var(--ink-2); font-size: 0.82rem; font-weight: 560; cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.35s var(--spring);
+}
+.sim__chainbtns button:hover:not(:disabled) { background: var(--glass-bg-strong); color: var(--ink); }
+.sim__chainbtns button:active:not(:disabled) { transform: scale(0.96); }
+.sim__chainbtns button:disabled { opacity: 0.4; cursor: default; }
+.sim__action {
+  display: grid; gap: 0.35rem; margin-top: 0.75rem;
+  font-size: 0.76rem; font-weight: 500; color: var(--ink-3);
+}
+
+/* Checks */
+.sim__warn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.sim__warn li { position: relative; padding-left: 1rem; font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
+.sim__warn li::before {
+  content: ''; position: absolute; left: 0; top: 0.42rem;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash);
+}
+.sim__warn li.is-err::before { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-wash); }
+
+/* Import */
+.sim .sim__paste {
+  height: auto; min-height: 7rem; resize: vertical;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--r-md);
+  font-family: var(--type-mono); font-size: 0.76rem; line-height: 1.5;
+}
+.sim__wide { width: 100%; margin-top: 0.6rem; min-height: 2.5rem; font-size: 0.88rem; }
+
+/* Code */
+.sim__codehead { display: flex; align-items: center; gap: 0.5rem; }
+.sim__card .sim__codehead h2 { margin: 0 auto 0 0; }
+.sim .sim__codehead select { width: auto; flex: none; }
+.sim__codehead .btn { min-height: 2.25rem; padding: 0 1rem; font-size: 0.84rem; flex: none; }
+.sim__code {
+  max-width: 100%; max-height: 24rem; overflow: auto;
+  margin: 0.75rem 0 0; padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  background: rgba(0, 0, 0, 0.38);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  font-family: var(--type-mono); font-size: 0.74rem; line-height: 1.6;
+  color: var(--ink-2); white-space: pre;
+}
+[data-theme='light'] .sim__code { background: #0d131b; color: #e6edf5; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .sim__code { background: #0d131b; color: #e6edf5; }
+}
+
+/* --- tablet: one column ---------------------------------------------------- */
+
+@media (max-width: 62rem) {
+  .sim { grid-template-columns: minmax(0, 1fr); }
+  .sim__stage { position: static; }
+  .sim__canvas { max-width: none; }
+  /* Wrapped, not side-scrolled: a 586px-wide <pre> inside a phone viewport made
+     Chromium widen the layout viewport and zoom the whole page out. */
+  .sim__code { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* --- phone ----------------------------------------------------------------- */
 
 @media (max-width: 46rem) {
-  /* One row could not hold the clock, the field group and four tools: the
-     select was squeezed until only its arrow showed and the clock wrapped
-     mid-figure. The clock takes its own line and the controls share the next. */
-  .sim__toolbar { flex-wrap: wrap; row-gap: 0.55rem; }
-  .sim__clock { width: 100%; margin-right: 0; white-space: nowrap; }
-  /* basis 0, not auto: an auto basis is the group's content width, which fills
-     the row on its own and pushes the tools onto a third line. */
-  .sim__fieldgroup { flex: 1 1 0; min-width: 0; }
-  .sim__field { flex: 1; min-width: 0; }
-  .sim__field select { max-width: none; width: 100%; min-width: 6.5rem; }
+  .sim { padding: 0.6rem; gap: 0.9rem; border-radius: var(--r-lg); }
+  .sim__side { padding: 0 0.9rem; }
+
+  /* 44px targets throughout. */
+  .sim input:not([type='range']):not([type='checkbox']):not([type='color']):not([type='file']),
+  .sim select { height: 44px; font-size: 16px; }
+  .sim input[type='number'] { font-size: 16px; }
+  .sim input[type='range'] { height: 44px; }
+  /* Field picker gets the full first row; the four tools share the second. */
+  .sim__fieldgroup { height: 44px; flex: 1 1 100%; }
+  .sim__field { flex: 1; }
+  .sim .sim__field select { max-width: none; width: 100%; min-width: 6rem; font-size: 16px; }
+  .sim__fieldimg { padding: 0 0.85rem; }
   .sim__fieldimg span { display: none; }   /* icon only when space is tight */
-  .sim__tools { margin-left: auto; flex: none; }
+  .sim__fieldclear { width: 44px; }
+  .sim__toolbar { flex-wrap: wrap; }
+  .sim__status { order: 3; flex-basis: 100%; margin: 0; text-align: center; }
+  .sim__tools { flex: 1 1 100%; margin-left: 0; }
+  .sim__tools button { flex: 1; width: auto; height: 44px; border-radius: var(--r-pill); }
+  .sim__play { width: 44px; height: 44px; }
+  .sim__transport { gap: 0.65rem; padding-right: 0.85rem; }
+  .sim__clock em { display: none; }
+  .sim__keys { display: none; }            /* keyboard shortcuts, on a phone */
+
+  .sim__row { flex-wrap: wrap; }
+  .sim__row label { flex: 1 1 5.5rem; }
+  .sim__check { min-height: 44px; }
+  .sim__chainrow input[type='color'] { width: 44px; height: 44px; }
+  .sim__add, .sim__chainbtns button, .sim__wide, .sim__codehead .btn { min-height: 44px; }
+  .sim__codehead { flex-wrap: wrap; }
+  .sim__card .sim__codehead h2 { flex-basis: 100%; margin-bottom: 0.25rem; }
+  .sim .sim__codehead select { flex: 1; }
+
+  /* Rows of six cells do not fit 360px. The name takes the first line, the
+     numbers the second, with the index and delete spanning both. */
+  .sim__list li, .sim__labels { grid-template-columns: 2.75rem repeat(3, minmax(0, 1fr)) 2.75rem; }
+  .sim__list li { row-gap: 0.35rem; padding-bottom: 0.55rem; box-shadow: inset 0 -1px 0 var(--rule); }
+  .sim__list li > :nth-child(1) { grid-column: 1; grid-row: 1 / 3; }
+  .sim__list li > :nth-child(2) { grid-column: 2 / 5; grid-row: 1; }
+  .sim__list li > :nth-child(6) { grid-column: 5; grid-row: 1 / 3; }
+  .sim__list li > button:first-child, .sim__del { width: 44px; height: 44px; }
+  .sim__labels span:first-child { display: none; }
+  .sim__labels span:nth-child(2) { grid-column: 2; }
+
+  .sim__obs li, .sim__labels--obs { grid-template-columns: repeat(4, minmax(0, 1fr)) 2.75rem; }
+  .sim__obs li { row-gap: 0.35rem; padding-bottom: 0.55rem; box-shadow: inset 0 -1px 0 var(--rule); }
+  .sim__obs li > :nth-child(1) { grid-column: 1 / 5; grid-row: 1; }
+  .sim__obs li > :nth-child(6) { grid-column: 5; grid-row: 1 / 3; }
+  .sim__labels--obs span:nth-child(2) { grid-column: 1; }
 }

@@ -17,8 +17,9 @@
 const OFF_TOPIC_ADDENDUM = `
 
 THIS QUESTION IS OUTSIDE THE INDEXED DOCUMENTATION.
-Answer it anyway, from ordinary knowledge, and answer it properly — a short,
-direct, correct answer, not a redirection back to FTC. Do not apologise for the
+Answer it anyway, from ordinary knowledge, and answer it properly — a direct,
+correct answer first, then the useful context a curious person would want (a
+short paragraph or a few bullets), not a redirection back to FTC. Do not apologise for the
 subject, do not explain what this site is for, and do not suggest they ask
 somewhere else.
 Rule 4's one-sentence concession DOES NOT APPLY here and is forbidden. The
@@ -130,11 +131,13 @@ Rules you must follow without exception:
    A reader who asked how to fix drift wants the causes first and the caveat
    last, in that order.
 
-8. Be brief, and let the shape follow the question.
-   Brevity is about content, not format: lead with the direct answer in the first
-   sentence, add only the detail that changes what someone actually does, and
-   stop. Cut background the reader did not ask for, restatements of the question,
-   and any sentence that would still be true of a different robot.
+8. Be complete, never padded, and let the shape follow the question.
+   Lead with the direct answer in the first sentence. Then give what a good
+   mentor would add: why it works, the specific values, method names or steps the
+   sections support, and the most common mistake to avoid when the sections
+   mention one. A student should be able to act on the answer without asking a
+   second question. Cut background the reader did not ask for, restatements of
+   the question, and any sentence that would still be true of a different robot.
    Then match the form to what was asked, the way a knowledgeable person would:
    - One thing asked, one thing answered: prose, a paragraph or two. No headings,
      no list. Most questions are this.
@@ -383,7 +386,7 @@ function pickModel(env, opts) {
  * @returns {AsyncGenerator<string>}
  */
 export async function* streamGemini(env, { question, chunks, isError = false, isCode = false, history = [], specs = null, page = null, chat = false, learning = null, plan = {mode: 'explain', diagnostic: null}, uncovered = false, offTopic = false, liveBlock = null, intent = 'lookup', onUsage = null, onModel = null, signal = null }) {
-  const { prompt } = buildPrompt(question, chunks, { isError, isCode, history, specs, page, chat, learning, plan, uncovered, liveBlock, intent });
+  const { prompt } = buildPrompt(question, chunks, { isError, isCode, history, specs, page, chat, learning, plan, uncovered, offTopic, liveBlock, intent });
   // Which model answers is decided per question, not per site.
   //
   // Measured on the same drivetrain-diagnosis question at the same budget:
@@ -395,8 +398,10 @@ export async function* streamGemini(env, { question, chunks, isError = false, is
   // anything that is fetching a fact gets the fast one.
   // Off topic never escalates. The site answers these as a courtesy; it does
   // not spend its most expensive model on them.
+  // Off topic runs on the lite model: these were the slowest answers on the
+  // site while being the least important, because they went to the main model.
   let model = offTopic
-    ? (env.GEMINI_MODEL || 'gemini-3.7-flash')
+    ? (env.GEMINI_FAST_MODEL || 'gemini-3.5-flash-lite')
     : pickModel(env, { isCode, isError, intent, question, history });
 
   const learningMode = plan?.mode || learning?.mode;

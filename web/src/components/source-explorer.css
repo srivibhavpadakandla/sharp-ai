@@ -19,3 +19,6 @@
 .source-explorer__search button:hover:not(:disabled) { filter: brightness(1.08); }
 .source-directory__list button { border-radius: 12px; padding-inline: .8rem; transition: background .2s; }
 .source-directory__list button:hover { background: var(--paper-raised); }
+@media (min-width: 900px) {
+  .source-directory__list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; align-content: start; }
+}

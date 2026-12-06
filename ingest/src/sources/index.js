@@ -3,10 +3,9 @@
  * new adapter module plus one line here — the parser, chunker, SQL writer and
  * embedder stay untouched.
  *
- * Planned, not yet ingested:
- *   rev        https://docs.revrobotics.com
- *   ctrlaltftc https://www.ctrlaltftc.com
- *   ftc-sdk    FIRST-Tech-Challenge/FtcRobotController javadocs
+ * Not indexable:
+ *   goBILDA    www.gobilda.com sits behind a Cloudflare bot challenge, which
+ *              the indexer does not attempt to get past.
  *
  * Deliberately excluded:
  *   a team curriculum  Removed 2026-09-19 at the owner's request. It was the
@@ -22,6 +21,7 @@ import * as ftcDocs from './ftc-docs.js';
 import {
   ctrlaltftc, ftclib, roadrunner, rev, pedropathing, firstRules,
   chiefdelphi, ftcCommunity, frczero, communityHubs,
+  limelight, nextftc, solverslib,
 } from './link-sources.js';
 import { samples as sdkSamples, api as sdkApi } from './ftc-sdk.js';
 import * as firstManual from './first-manual.js';
@@ -42,6 +42,7 @@ export const SOURCES = {
   'ftc-community': ftcCommunity,
   frczero,
   'community-hubs': communityHubs,
+  limelight, nextftc, solverslib,
 };
 
 export function getSource(id) {

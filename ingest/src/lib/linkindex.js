@@ -18,7 +18,7 @@
  */
 
 /** Parse a GitBook SUMMARY.md into {title, path} entries. */
-export function parseGitbookSummary(md, { baseUrl }) {
+export function parseGitbookSummary(md, { baseUrl, urlFor }) {
   const out = [];
   const stack = [];
   for (const line of md.split('\n')) {
@@ -33,7 +33,7 @@ export function parseGitbookSummary(md, { baseUrl }) {
     out.push({
       title: title.trim(),
       headingPath: stack.filter(Boolean),
-      url: `${baseUrl}/${slug}`.replace(/\/+$/, '') || baseUrl,
+      url: urlFor ? urlFor(href.replace(/^\.?\//, '')) : (`${baseUrl}/${slug}`.replace(/\/+$/, '') || baseUrl),
       docPath: slug || 'index',
     });
   }

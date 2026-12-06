@@ -42,6 +42,8 @@ body:has(.rx) .site-head { position: fixed; inset: 0 0 auto 0; }
 .rx__wall::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--paper) 22%, transparent); }
 .rx__col { display: flex; flex-direction: column; gap: 1rem; animation: rx-up 46s linear infinite; }
 .rx__col--down { animation-name: rx-down; animation-duration: 54s; }
+.rx__col { will-change: transform; }
+.rx.is-off .rx__col { animation-play-state: paused; will-change: auto; }
 @keyframes rx-up { from { transform: translateY(0); } to { transform: translateY(calc(-50% - .5rem)); } }
 @keyframes rx-down { from { transform: translateY(calc(-50% - .5rem)); } to { transform: translateY(0); } }
 .rx__tile { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 14px; }

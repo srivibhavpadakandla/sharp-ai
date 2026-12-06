@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BlurText from './bits/BlurText';
 import RotatingText from './bits/RotatingText';
 
@@ -38,10 +38,10 @@ const TILES: Record<string, ReactNode> = {
   ),
   rule: <div className="t t--cyan"><span className="t__big">§ 4.2</span><span className="t__cap">Competition Manual</span></div>,
   wheel: <div className="t t--green"><img src="/logo.svg?v=6" alt="" width="120" height="120" /></div>,
-  cad: <div className="t t--shot"><img src="/home/cad.webp" alt="" width="960" height="600" loading="lazy" /></div>,
-  sources: <div className="t t--shot"><img src="/home/sources.webp" alt="" width="960" height="600" loading="lazy" /></div>,
-  season: <div className="t t--shot"><img src="/home/season.webp" alt="" width="960" height="600" loading="lazy" /></div>,
-  chat: <div className="t t--shot"><img src="/home/chat.webp" alt="" width="960" height="600" loading="lazy" /></div>,
+  cad: <div className="t t--shot"><img src="/home/cad.webp" alt="" width="960" height="600" decoding="async" /></div>,
+  sources: <div className="t t--shot"><img src="/home/sources.webp" alt="" width="960" height="600" decoding="async" /></div>,
+  season: <div className="t t--shot"><img src="/home/season.webp" alt="" width="960" height="600" decoding="async" /></div>,
+  chat: <div className="t t--shot"><img src="/home/chat.webp" alt="" width="960" height="600" decoding="async" /></div>,
 };
 
 const COLUMNS = [
@@ -53,12 +53,20 @@ const COLUMNS = [
 
 export default function HomeHero({ tryQuestions }: Props) {
   const [calm, setCalm] = useState(false);
+  const [offscreen, setOffscreen] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
   useEffect(() => {
     setCalm(matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // The wall only moves while it can be seen; scrolled past, it costs nothing.
+    const el = heroRef.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   return (
-    <section className="rx" id="top">
+    <section className={`rx${offscreen ? ' is-off' : ''}`} id="top" ref={heroRef}>
       <div className="rx__wall" aria-hidden="true">
         {COLUMNS.map((col, i) => (
           <div className={`rx__col${i % 2 ? ' rx__col--down' : ''}`} key={i}>

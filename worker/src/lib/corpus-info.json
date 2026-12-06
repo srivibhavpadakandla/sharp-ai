@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-11-10",
-  "sections": 3857,
-  "epoch": "1c4a00ff85f3f5a1",
+  "updatedAt": "2026-12-06",
+  "sections": 4086,
+  "epoch": "4e12bcf945147d2b",
   "sdkVersion": "12.0.0",
-  "manualVersion": "TU08",
+  "manualVersion": "TU12",
   "sources": [
     {
       "id": "gm0",
@@ -15,7 +15,7 @@
     {
       "id": "ftc-docs",
       "name": "FTC Docs",
-      "sections": 1132,
+      "sections": 1133,
       "homepage": "https://ftc-docs.firstinspires.org",
       "mode": "full"
     },
@@ -36,15 +36,15 @@
     {
       "id": "ctrlaltftc",
       "name": "CTRL ALT FTC",
-      "sections": 19,
+      "sections": 28,
       "homepage": "https://www.ctrlaltftc.com",
       "mode": "link"
     },
     {
       "id": "ftclib",
       "name": "FTCLib",
-      "sections": 33,
-      "homepage": "https://docs.ftclib.org",
+      "sections": 38,
+      "homepage": "https://github.com/FTCLib/FTCLib-Docs",
       "mode": "link"
     },
     {
@@ -57,14 +57,14 @@
     {
       "id": "rev",
       "name": "REV Robotics Docs",
-      "sections": 752,
+      "sections": 758,
       "homepage": "https://docs.revrobotics.com",
       "mode": "link"
     },
     {
       "id": "pedropathing",
       "name": "Pedro Pathing",
-      "sections": 42,
+      "sections": 95,
       "homepage": "https://pedropathing.com",
       "mode": "summarize"
     },
@@ -78,14 +78,14 @@
     {
       "id": "first-manual",
       "name": "FTC Competition Manual",
-      "sections": 220,
+      "sections": 218,
       "homepage": "https://www.firstinspires.org/resource-library/ftc/game-and-season-info",
       "mode": "summarize"
     },
     {
       "id": "first-qa",
       "name": "FIRST Official Team Q&A",
-      "sections": 42,
+      "sections": 57,
       "homepage": "https://game-qa.firstinspires.org/",
       "mode": "summarize",
       "version": "2026-2027 official Team Q&A"
@@ -123,6 +123,27 @@
       "name": "FTC Community Resources",
       "sections": 3,
       "homepage": "https://theopenalliance.org",
+      "mode": "link"
+    },
+    {
+      "id": "limelight",
+      "name": "Limelight Docs",
+      "sections": 51,
+      "homepage": "https://docs.limelightvision.io",
+      "mode": "link"
+    },
+    {
+      "id": "nextftc",
+      "name": "NextFTC",
+      "sections": 36,
+      "homepage": "https://nextftc.dev",
+      "mode": "link"
+    },
+    {
+      "id": "solverslib",
+      "name": "SolversLib",
+      "sections": 55,
+      "homepage": "https://docs.seattlesolvers.com",
       "mode": "link"
     }
   ]

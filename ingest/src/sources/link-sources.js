@@ -24,7 +24,7 @@ async function cached(name, fn) {
   return data;
 }
 
-const gitbook = (id, name, homepage, repo, branch, category) => ({
+const gitbook = (id, name, homepage, repo, branch, category, urlFor) => ({
   meta: {
     sourceId: id, sourceName: name, homepage,
     license: 'All rights reserved (no licence published)',
@@ -37,7 +37,7 @@ const gitbook = (id, name, homepage, repo, branch, category) => ({
     const entries = await cached(id, async () => {
       const res = await fetch(`https://raw.githubusercontent.com/${repo}/${branch}/SUMMARY.md`);
       if (!res.ok) throw new Error(`${id}: SUMMARY.md ${res.status}`);
-      return parseGitbookSummary(await res.text(), { baseUrl: homepage });
+      return parseGitbookSummary(await res.text(), { baseUrl: homepage, urlFor });
     });
     return linkChunks(entries, this.meta);
   },
@@ -72,14 +72,45 @@ const sitemapped = (id, name, homepage, sitemap, category, keep = () => true) =>
   },
 });
 
-export const ctrlaltftc = gitbook(
+// The site's own sitemap lists 28 pages; the repo's SUMMARY.md only 19.
+export const ctrlaltftc = sitemapped(
   'ctrlaltftc', 'CTRL ALT FTC', 'https://www.ctrlaltftc.com',
-  'BenCaunt/CTRL-ALT-FTC', 'master', 'programming',
+  'https://www.ctrlaltftc.com/sitemap.xml', 'programming',
 );
 
+/**
+ * FTCLib. docs.ftclib.org was taken over by a gambling site in late 2026, so
+ * every indexed link sent students there. The docs still live in the GitHub
+ * repo, so pages now link to the Markdown files at the last release tag.
+ */
+const FTCLIB_REPO = 'https://github.com/FTCLib/FTCLib-Docs';
 export const ftclib = gitbook(
-  'ftclib', 'FTCLib', 'https://docs.ftclib.org',
-  'FTCLib/FTCLib-Docs', 'master', 'programming',
+  'ftclib', 'FTCLib', FTCLIB_REPO,
+  'FTCLib/FTCLib-Docs', 'v2.1.0', 'programming',
+  (file) => `${FTCLIB_REPO}/blob/v2.1.0/${file}`,
+);
+
+/** Limelight vision camera docs. Product docs only, not the blog or EULA. */
+export const limelight = sitemapped(
+  'limelight', 'Limelight Docs', 'https://docs.limelightvision.io',
+  'https://docs.limelightvision.io/sitemap.xml', 'electronics',
+  (url) => url.includes('/docs/'),
+);
+
+/** NextFTC, a command-based FTC library teams are moving to. */
+export const nextftc = sitemapped(
+  'nextftc', 'NextFTC', 'https://nextftc.dev',
+  'https://nextftc.dev/sitemap-index.xml', 'programming',
+);
+
+/**
+ * SolversLib, the maintained fork of FTCLib. The site keeps a sitemap per old
+ * release; only the current pages are indexed so answers never cite an old
+ * version's API.
+ */
+export const solverslib = sitemapped(
+  'solverslib', 'SolversLib', 'https://docs.seattlesolvers.com',
+  'https://docs.seattlesolvers.com/sitemap-pages.xml', 'programming',
 );
 
 export const roadrunner = sitemapped(

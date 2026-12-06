@@ -47,14 +47,13 @@ export async function cacheKeyFor(env, question) {
 
 export async function readCache(env, question) {
   const { key, legacyKey } = await cacheKeyFor(env, question);
-  const hit = await env.CACHE.get(key, 'json');
-  if (hit) return hit;
-  // Only reached on a miss, and only until the old entries age out.
-  if (legacyKey && legacyKey !== key) {
-    const legacy = await env.CACHE.get(legacyKey, 'json');
-    if (legacy) return legacy;
-  }
-  return null;
+  // Both keys are read at once: a miss (every new question) used to pay two
+  // KV round-trips in sequence. The current key still wins when both exist.
+  const [hit, legacy] = await Promise.all([
+    env.CACHE.get(key, 'json'),
+    legacyKey && legacyKey !== key ? env.CACHE.get(legacyKey, 'json') : null,
+  ]);
+  return hit || legacy || null;
 }
 
 /**

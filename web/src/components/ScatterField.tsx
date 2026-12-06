@@ -103,12 +103,12 @@ export default function ScatterField() {
       // on the page at all — so they orbit freely and fade where they cross.
       //
       // Per-line glyph boxes, via Range, rather than each element's border box:
-      // .hero__mark and .hero__actions are block level and report the full
+      // .hero__mark and .hero__ask are block level and report the full
       // container width, which laid two full-width no-go bands across the field
       // and blanked most of the orbit. Ragged lines also let plates tuck in
       // beside the short ones.
       copy = [];
-      for (const sel of ['.hero__mark', '.hero__title', '.hero__lede', '.hero__actions']) {
+      for (const sel of ['.hero__mark', '.hero__title', '.hero__lede', '.hero__ask', '.hero__links']) {
         const el = document.querySelector(sel);
         if (!el) continue;
         const range = document.createRange();
@@ -176,7 +176,7 @@ export default function ScatterField() {
 
     const ro = new ResizeObserver(measure);
     ro.observe(root);
-    for (const s of ['.hero__title', '.hero__lede', '.hero__actions']) {
+    for (const s of ['.hero__title', '.hero__lede', '.hero__ask', '.hero__links']) {
       const el = document.querySelector(s);
       if (el) ro.observe(el);
     }

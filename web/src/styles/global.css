@@ -7,7 +7,8 @@
    arrival, and then gets out of the way.
    =========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hanken+Grotesk:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+/* Web fonts load from a <link> in Base.astro: an @import here made the
+   browser fetch this sheet before it even learned the fonts existed. */
 
 :root {
   color-scheme: dark;
@@ -362,10 +363,14 @@ code, pre, kbd { font-family: var(--type-mono); font-size: 0.855em; }
   display: inline-flex; align-items: center; gap: 0.5rem;
   font-family: var(--type-serif);
   font-size: 1.32rem;
-  letter-spacing: -0.028em;
+  font-weight: 600;
+  letter-spacing: -0.04em;
 }
 .wordmark em {
-  font-style: italic;
+  /* Upright: background-clip text cut off the italic I's overhang. */
+  font-style: normal;
+  margin-left: -0.32rem;
+  padding-right: 0.06em;
   background: var(--grad-warm);
   -webkit-background-clip: text;
   background-clip: text;
@@ -579,14 +584,50 @@ code, pre, kbd { font-family: var(--type-mono); font-size: 0.855em; }
   line-height: 1.6;
   color: var(--ink-2);
 }
-.hero__actions { --hero-rev: 2; }
-.hero__actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.65rem;
-  margin-top: 2.4rem;
-  flex-wrap: wrap;
+.hero__badge {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .4rem .85rem .4rem .7rem;
+  border: 1px solid var(--rule-strong); border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  letter-spacing: .02em; text-transform: none; font-size: .8rem;
 }
+.hero__ask {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; gap: .5rem;
+  max-width: 34rem; margin: 2.4rem auto 0;
+  padding: .45rem .45rem .45rem 1.3rem;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong); border-radius: var(--r-pill);
+  box-shadow: 0 14px 50px rgba(0, 0, 0, .3);
+}
+.hero__ask::before {
+  content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
+  background: var(--grad-warm);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: .55; transition: opacity .25s;
+}
+.hero__ask:focus-within::before { opacity: 1; }
+.hero__ask input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  font: inherit; font-family: var(--type-sans); font-size: 1rem; color: var(--ink);
+  padding: .55rem 0;
+}
+.hero__ask input::placeholder { color: var(--ink-3); }
+.hero__ask button {
+  display: grid; place-items: center; flex: none;
+  width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--grad-warm); color: var(--on-grad);
+}
+.hero__ask button:hover { filter: brightness(1.08); }
+.hero__ask button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hero__links {
+  display: flex; justify-content: center; gap: .7rem; margin: 1.1rem 0 0;
+  font-family: var(--type-sans); font-size: .86rem; color: var(--ink-3);
+}
+.hero__links a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 4px; }
+.hero__links a:hover { color: var(--ink); text-decoration-color: currentColor; }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -654,7 +695,13 @@ code, pre, kbd { font-family: var(--type-mono); font-size: 0.855em; }
   padding: 1.3rem 1.4rem 1.5rem;
   transition: background 0.24s var(--ease);
 }
-.cell:hover { background: var(--paper-raised); }
+.cell { position: relative; isolation: isolate; overflow: hidden; --sx: 50%; --sy: 0%; }
+.cell::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s var(--ease);
+  background: radial-gradient(260px circle at var(--sx) var(--sy), rgba(79, 195, 232, .13), transparent 70%);
+}
+.cell:hover { border-color: color-mix(in srgb, #4fc3e8 35%, var(--rule)); }
+.cell:hover::before { opacity: 1; }
 .cell__head { display: flex; align-items: baseline; gap: 0.6rem; }
 .cell__head h3 { flex: 1; }
 .cell__n { font-family: var(--type-mono); font-size: 0.68rem; color: var(--ink-4); }
@@ -671,33 +718,6 @@ code, pre, kbd { font-family: var(--type-mono); font-size: 0.855em; }
   transition: color 0.16s var(--ease), padding-left 0.2s var(--ease);
 }
 .cell__list a:hover { color: var(--accent); padding-left: 0.3rem; }
-
-/* --- how it works ------------------------------------------------------ */
-.how { padding: clamp(2.75rem, 5vw, 4.5rem) 0 1rem; }
-.how__grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
-@media (max-width: 52rem) { .how__grid { grid-template-columns: 1fr; } }
-.how__title { margin-top: 0.6rem; max-width: 12ch; }
-.how__steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-.how__steps li {
-  counter-increment: step;
-  border-top: 1px solid var(--rule);
-  padding: 1.05rem 0 1.05rem 2.6rem;
-  position: relative;
-  font-size: 0.94rem;
-  color: var(--ink-2);
-  max-width: 46rem;
-}
-.how__steps li::before {
-  content: counter(step, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 1.15rem;
-  font-family: var(--type-mono);
-  font-size: 0.7rem;
-  color: var(--ink-4);
-}
-.how__steps strong { color: var(--ink); font-weight: 600; }
-.how__steps li:last-child { border-bottom: 1px solid var(--rule); }
 
 /* Between the search breakpoint and the phone breakpoint: no search pill, so
    two tracks. Bounded below because the phone rule stacks the header, and this
@@ -1045,3 +1065,27 @@ main:focus { outline: none; }
   /* 11px labels are legible on a desktop at arm's length and not on a phone. */
   .eyebrow { font-size: 0.75rem; }
 }
+
+/* --- page refresh: pill eyebrows and soft cards on content pages --------- */
+.prose-page > .eyebrow:first-child, .ab > .eyebrow:first-child, .ab .eyebrow:first-child {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .35rem .8rem; margin-bottom: 1.2rem;
+  border: 1px solid var(--rule-strong); border-radius: var(--r-pill);
+  letter-spacing: .08em;
+}
+.prose-page > .eyebrow:first-child::before, .ab .eyebrow:first-child::before {
+  content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: var(--grad-warm);
+}
+.prose-page { padding-top: clamp(2.5rem, 6vw, 4.5rem); padding-bottom: 3rem; }
+.soft-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: var(--paper-sunk); border: 1px solid var(--rule-strong); border-radius: var(--r-md);
+  transition: border-color .2s var(--ease), transform .25s var(--ease);
+}
+.soft-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(240px circle at var(--sx, 50%) var(--sy, 0%), rgba(79, 195, 232, .13), transparent 70%);
+}
+.soft-card:hover { border-color: color-mix(in srgb, #4fc3e8 35%, var(--rule-strong)); }
+.soft-card:hover::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .soft-card { transition: none; } }

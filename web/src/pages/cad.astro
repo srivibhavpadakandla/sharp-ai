@@ -28,7 +28,7 @@ import CadViewer from '../components/CadViewer.tsx';
       </p>
 
       <div class="cadref__grid">
-        <section class="cadref__group">
+        <section class="cadref__group soft-card">
           <h3>Core CAD</h3>
           <dl>
             <dt>Part Studios</dt><dd>One space holding several related parts, so mating faces are built from the same sketch and cannot disagree.</dd>
@@ -37,7 +37,7 @@ import CadViewer from '../components/CadViewer.tsx';
           </dl>
         </section>
 
-        <section class="cadref__group">
+        <section class="cadref__group soft-card">
           <h3>Creating solids</h3>
           <dl>
             <dt>Extrude</dt><dd>Push a closed sketch a distance. Plates, brackets, blocks, and every hole cut in reverse.</dd>
@@ -47,7 +47,7 @@ import CadViewer from '../components/CadViewer.tsx';
           </dl>
         </section>
 
-        <section class="cadref__group">
+        <section class="cadref__group soft-card">
           <h3>Modifying solids</h3>
           <dl>
             <dt>Fillet</dt><dd>Round an edge. Internal corners for strength, external corners for hands and wiring.</dd>
@@ -59,7 +59,7 @@ import CadViewer from '../components/CadViewer.tsx';
           </dl>
         </section>
 
-        <section class="cadref__group">
+        <section class="cadref__group soft-card">
           <h3>Repeating and combining</h3>
           <dl>
             <dt>Patterns</dt><dd>Linear, circular and curve. One edit updates every instance, which a copy does not.</dd>
@@ -70,7 +70,7 @@ import CadViewer from '../components/CadViewer.tsx';
           </dl>
         </section>
 
-        <section class="cadref__group">
+        <section class="cadref__group soft-card">
           <h3>Geometry you did not author</h3>
           <dl>
             <dt>Direct editing</dt><dd>Editing shape that has no feature history, such as a vendor STEP file.</dd>
@@ -80,7 +80,7 @@ import CadViewer from '../components/CadViewer.tsx';
           </dl>
         </section>
 
-        <section class="cadref__group">
+        <section class="cadref__group soft-card">
           <h3>Driving the model</h3>
           <dl>
             <dt>Variables</dt><dd>A named value defined once and used everywhere, so a tolerance change is one line.</dd>
@@ -102,7 +102,7 @@ import CadViewer from '../components/CadViewer.tsx';
   .cadref__intro { color: var(--ink-2); max-width: var(--measure); margin: 0 0 2.25rem; }
 
   .cadref__grid {
-    display: grid; gap: 2rem 2.5rem;
+    display: grid; gap: .8rem;
     /* min() so the column can go under 19rem when the screen is narrower than
        one. Without it the 304px floor is wider than a 320px phone's content
        box, and the whole page scrolled sideways by 4px — the kind of drift
@@ -110,6 +110,7 @@ import CadViewer from '../components/CadViewer.tsx';
     grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
   }
 
+  .cadref__group { padding: 1.2rem 1.3rem 1.3rem; }
   .cadref__group h3 {
     font-family: var(--type-mono);
     font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;

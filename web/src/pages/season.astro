@@ -27,11 +27,10 @@ const sections = manual?.sectionCount ?? null;
       inside it is <strong>{SEASON.game}</strong> presented by {SEASON.presentedBy}. {SEASON.theme}
     </p>
     <p>
-      {GAME_SHAPE.summary} A MATCH is {GAME_SHAPE.auto} of autonomous, a {GAME_SHAPE.transition}
-      transition, then {GAME_SHAPE.teleop} of driver control.
+      {GAME_SHAPE.summary} {`A MATCH is ${GAME_SHAPE.auto} of autonomous, then a transition of ${GAME_SHAPE.transition}, then ${GAME_SHAPE.teleop} of driver control.`}
     </p>
 
-    <div class="season__status">
+    <div class="season__status soft-card">
       <p class={published ? 'season__flag season__flag--live' : 'season__flag'}>
         {published ? 'Game rules published' : 'Game rules not published yet'}
       </p>
@@ -54,7 +53,7 @@ const sections = manual?.sectionCount ?? null;
 
     <ol class="season__angles">
       {ANGLES.map((a) => (
-        <li>
+        <li class="soft-card">
           <a href={`/ask?q=${encodeURIComponent(a.q)}`}>{a.q}</a>
           <p>{a.why}</p>
         </li>
@@ -99,10 +98,7 @@ const sections = manual?.sectionCount ?? null;
 </Base>
 
 <style>
-  .season__status {
-    border: 1px solid var(--rule); border-radius: var(--r-md);
-    padding: 0.9rem 1.1rem; margin: 1.6rem 0 2rem;
-  }
+  .season__status { padding: 1rem 1.2rem; margin: 1.6rem 0 2.4rem; }
   .season__status p { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
   .season__flag {
     font-family: var(--type-mono); font-size: 0.72rem; letter-spacing: 0.05em;
@@ -110,11 +106,19 @@ const sections = manual?.sectionCount ?? null;
   }
   .season__flag--live { color: var(--accent); }
 
-  .season__angles { margin: 1.4rem 0 0; padding-left: 1.1rem; display: grid; gap: 1.1rem; }
-  .season__angles li::marker { color: var(--ink-3); font-family: var(--type-mono); font-size: 0.8rem; }
-  .season__angles a { font-size: 1rem; color: var(--ink); border-bottom: 1px solid var(--rule-strong); }
-  .season__angles a:hover { color: var(--accent); border-color: var(--accent); }
-  .season__angles p { margin: 0.3rem 0 0; font-size: 0.86rem; color: var(--ink-3); max-width: 62ch; }
+  .season__angles {
+    list-style: none; margin: 1.4rem 0 0; padding: 0; counter-reset: angle;
+    display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  }
+  .season__angles li { counter-increment: angle; padding: 1.1rem 1.2rem 1.15rem; }
+  .season__angles a::before {
+    content: counter(angle, decimal-leading-zero); display: block; margin-bottom: .55rem;
+    font-family: var(--type-mono); font-size: .7rem; color: var(--ink-4);
+  }
+  .season__angles a { font-size: 1rem; font-weight: 500; color: var(--ink); }
+  .season__angles a::after { content: ''; position: absolute; inset: 0; }
+  .season__angles li:hover a { color: var(--accent); }
+  .season__angles p { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--ink-3); }
 
   .changes { margin-top: 1.8rem; }
   .changes h3 {

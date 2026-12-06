@@ -14,7 +14,25 @@ function l2normalize(vec) {
   return vec.map((v) => v / n);
 }
 
-export async function embedQuery(env, question) {
+/**
+ * Embeds a query, reusing a vector already computed for the same text in this
+ * request when the caller supplies a request-scoped `env.EMBED_MEMO` Map. The
+ * agentic pass searches the original question a second time; it need not be
+ * embedded twice. A failed embedding is forgotten so a retry can run.
+ */
+export function embedQuery(env, question) {
+  const memo = env?.EMBED_MEMO;
+  if (!(memo instanceof Map)) return computeEmbedding(env, question);
+  const text = embedQueryText(question);
+  if (!memo.has(text)) {
+    const pending = computeEmbedding(env, question);
+    memo.set(text, pending);
+    pending.catch(() => memo.delete(text));
+  }
+  return memo.get(text);
+}
+
+async function computeEmbedding(env, question) {
   const text = embedQueryText(question);
 
   if (env.AI) {

@@ -81,14 +81,20 @@ export async function reserveLlmCall(env) {
   const key = `llm:${dayKey()}`;
   const used = Number((await env.RATE.get(key)) || 0);
   if (used >= ceiling) return { granted: false, used, ceiling };
-  await env.RATE.put(key, String(used + 1), { expirationTtl: 90000 });
   // Also count the minute. The daily ceiling is ours and generous; the limit
   // that actually bites is the upstream free tier's per-minute allowance, and
-  // nothing was watching it.
+  // nothing was watching it. The two counters are independent, so they are
+  // written together rather than one after the other.
   const mKey = `llmmin:${minuteKey()}`;
-  const spent = Number((await env.RATE.get(mKey)) || 0) + 1;
-  await env.RATE.put(mKey, String(spent), { expirationTtl: 120 })
-    .catch(() => { /* pacing is advisory; never fail a call over it */ });
+  const [, spent] = await Promise.all([
+    env.RATE.put(key, String(used + 1), { expirationTtl: 90000 }),
+    (async () => {
+      const next = Number((await env.RATE.get(mKey)) || 0) + 1;
+      await env.RATE.put(mKey, String(next), { expirationTtl: 120 })
+        .catch(() => { /* pacing is advisory; never fail a call over it */ });
+      return next;
+    })(),
+  ]);
   return { granted: true, used: used + 1, ceiling, thisMinute: spent };
 }
 
@@ -110,12 +116,18 @@ export async function llmUsage(env) {
 }
 
 /** The caller's own daily usage, without spending any of it. */
-export async function ipUsage(env, request) {
+/**
+ * Today's count for whoever is asking, keyed exactly as checkRateLimit keys
+ * it: by account when signed in (with the signed-in limit), else by IP.
+ */
+export async function ipUsage(env, request, identity = null) {
   const ip = request.headers.get('cf-connecting-ip')
     || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
     || '0.0.0.0';
-  const id = await hashIp(ip);
-  const perDay = Number(env.RATE_PER_DAY || 100);
+  const id = identity?.uid ? `u:${await hashIp(identity.uid, env.FIREBASE_PROJECT_ID)}` : await hashIp(ip);
+  const perDay = identity?.uid
+    ? Number(env.RATE_PER_DAY_SIGNED_IN || 60)
+    : Number(env.RATE_PER_DAY || 100);
   const used = Number((await env.RATE.get(`rl:d:${id}:${dayKey()}`)) || 0);
   return { used, limit: perDay, remaining: Math.max(0, perDay - used) };
 }

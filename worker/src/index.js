@@ -159,7 +159,7 @@ const IDENTITY_REPLY =
   + "Answers are written by a language model (Google's Gemini) from indexed FTC "
   + "documentation: Game Manual 0, the FTC Docs, the competition manual, the FTC "
   + "SDK and more. The section behind each claim is shown beside the answer so "
-  + "you can check it. See [About](/about) for everything that is indexed.\n\n"
+  + "you can check it. See [About](https://sharpftc.pages.dev/about) for everything that is indexed.\n\n"
   + "Ask me anything about building, wiring or programming your robot.";
 
 // ---------------------------------------------------------------------------

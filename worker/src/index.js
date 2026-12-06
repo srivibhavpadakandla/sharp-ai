@@ -84,7 +84,7 @@ const FTC_VOCAB = new RegExp(
     'driver station', 'rev', 'gobilda', 'andymark', 'battery', 'wiring',
     'opmode', 'teleop', 'autonomous', 'auton', 'hardwaremap', 'telemetry',
     'sdk', 'android studio', 'pid', 'pidf', 'feedforward', 'kinematics',
-    'road ?runner', 'roadrunner', 'pedro', 'ftclib', 'pathing', 'trajectory',
+    'road ?runner', 'roadrunner', 'pedro', 'ftclib', 'solvers ?lib', 'next ?ftc', 'pathing', 'trajectory',
     'apriltag', 'vision', 'limelight', 'pinpoint', 'inspection', 'scrimmage',
     'notebook', 'portfolio', 'judging', 'award', 'alliance', 'game manual',
   ].join('|') + ')', 'i',
@@ -98,7 +98,8 @@ function uncoveredRefusal(question, library) {
   return (
     lead
     + `Sharp AI reads **Game Manual 0** and the **official FTC Docs** in full, `
-    + `and indexes **REV**, **Road Runner**, **CTRL ALT FTC** and **FTCLib** by `
+    + `and indexes **REV**, **Road Runner**, **CTRL ALT FTC**, **FTCLib**, **SolversLib**, `
+    + `**NextFTC** and **Limelight** by `
     + `page title and link only — none of those publishes an open licence, so `
     + `their text is never copied here.\n\n`
     + `Rather than guess, here is where that answer actually lives:\n\n`
@@ -135,7 +136,8 @@ function uncoveredRefusal(question, library) {
  *
  * We know the corpus does not cover these. Say so, deterministically.
  */
-const UNINDEXED_LIBRARY = /\b(solvers\s*lib|meepmeep|next\s*ftc|rr\s*dashboard)\b/i;
+// NextFTC and SolversLib were removed once their docs were indexed (2026-12-06).
+const UNINDEXED_LIBRARY = /\b(meepmeep|rr\s*dashboard)\b/i;
 
 const GREETING = /^\s*(h(ello|i|ey|iya)|yo|sup|good\s+(morning|afternoon|evening)|greetings|what\s*'?s\s+up|howdy|test|ping)\b[\s!.?]*$/i;
 

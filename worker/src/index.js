@@ -145,6 +145,23 @@ const GREETING_REPLY =
   + "will answer from indexed documentation with the source shown beside every "
   + "claim.\n\nIf you have an error, paste the stack trace and I will work through it.";
 
+/**
+ * Questions about the assistant itself. Searched like anything else, "who made
+ * you" retrieved gm0's pages on AI tools and came back as a rambling answer
+ * about Google. The honest answer never changes, so it is a fixed reply.
+ * Anchored on both ends: "who made you use mecanum wheels" is a robot question.
+ */
+const IDENTITY = /^\s*(who\s+(made|created|built|makes|runs|owns|designed|programmed|developed)\s+(you|this|sharp(\s*ai)?)|who\s+are\s+you|what\s+are\s+you|what\s+(ai\s+)?model\s+(are\s+you|is\s+this|do\s+you\s+use)|are\s+you\s+(chat\s*gpt|gpt|gemini|claude|an?\s+ai|a\s+bot|human)|what\s+is\s+sharp(\s*ai)?|tell\s+me\s+about\s+(yourself|sharp(\s*ai)?))\s*[?!.]*\s*$/i;
+
+const IDENTITY_REPLY =
+  "I'm **Sharp AI**, an assistant for FIRST Tech Challenge teams, made by "
+  + "**Sharpe Face Robotics**. It's an unofficial project and not affiliated with *FIRST*.\n\n"
+  + "Answers are written by a language model (Google's Gemini) from indexed FTC "
+  + "documentation: Game Manual 0, the FTC Docs, the competition manual, the FTC "
+  + "SDK and more. The section behind each claim is shown beside the answer so "
+  + "you can check it. See [About](/about) for everything that is indexed.\n\n"
+  + "Ask me anything about building, wiring or programming your robot.";
+
 // ---------------------------------------------------------------------------
 // HTTP helpers
 // ---------------------------------------------------------------------------
@@ -276,6 +293,12 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   if (GREETING.test(question)) {
     return streamPrerendered(
       { question, answerMd: GREETING_REPLY, citations: [], excerpts: [], slug: null },
+      cors, { greeting: true },
+    );
+  }
+  if (IDENTITY.test(question)) {
+    return streamPrerendered(
+      { question, answerMd: IDENTITY_REPLY, citations: [], excerpts: [], slug: null },
       cors, { greeting: true },
     );
   }

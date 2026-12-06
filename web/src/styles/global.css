@@ -480,10 +480,20 @@ code, pre, kbd { font-family: var(--type-mono); font-size: 0.855em; }
 }
 .site-foot .cols {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr 1.3fr 1.3fr;
   gap: 2.5rem;
 }
+@media (max-width: 60rem) { .site-foot .cols { grid-template-columns: 1fr 1fr; } .foot-brand { grid-column: 1 / -1; } }
 @media (max-width: 46rem) { .site-foot .cols { grid-template-columns: 1fr; } }
+.site-foot p { margin: 0 0 .8em; }
+.site-foot .eyebrow { margin-bottom: .8em; }
+.site-foot strong { font-weight: 500; color: var(--ink); }
+.foot-muted { color: var(--ink-3); }
+.foot-brand .wordmark { font-size: 1.15rem; border: 0; margin-bottom: .7rem; }
+.foot-brand .wordmark__mark { width: 1.3rem; height: 1.3rem; }
+.foot-nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: 1rem; }
+.site-foot .foot-nav a { border: 0; color: var(--ink-2); }
+.site-foot .foot-nav a:hover { color: var(--ink); }
 .site-foot a { border-bottom: 1px solid var(--rule-strong); }
 .site-foot a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .disclaimer {
@@ -1089,3 +1099,48 @@ main:focus { outline: none; }
 .soft-card:hover { border-color: color-mix(in srgb, #4fc3e8 35%, var(--rule-strong)); }
 .soft-card:hover::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .soft-card { transition: none; } }
+
+/* Current page in the header menu. */
+#site-nav a[aria-current="page"] { color: var(--ink); }
+#site-nav a[aria-current="page"]::after {
+  content: ''; display: block; height: 2px; margin-top: .25rem; border-radius: 2px; background: var(--grad-warm);
+}
+@media (max-width: 46rem) { #site-nav a[aria-current="page"]::after { display: none; } }
+
+/* Citation chips inside answers: [1] becomes a small tinted pill. */
+.prose button.cite {
+  display: inline-grid; place-items: center;
+  min-width: 1.35em; height: 1.35em; padding: 0 .35em; margin: 0 .08em;
+  vertical-align: .12em;
+  font: 600 .68em/1 var(--type-mono);
+  color: #4fc3e8;
+  background: rgba(79, 195, 232, .12);
+  border: 1px solid rgba(79, 195, 232, .28);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.prose button.cite:hover, .prose button.cite:focus-visible {
+  background: var(--grad-warm); color: var(--on-grad); border-color: transparent;
+}
+html[data-theme="light"] .prose button.cite { color: #1f6fb8; background: rgba(74, 144, 226, .1); border-color: rgba(74, 144, 226, .3); }
+
+/* Disclosure rows (claim checks, evidence): a chevron instead of the bare triangle. */
+.answer-evidence > summary {
+  list-style: none; display: inline-flex; align-items: center; gap: .5rem;
+  color: var(--ink-2); font-size: .8rem;
+}
+.answer-evidence > summary::-webkit-details-marker { display: none; }
+.answer-evidence > summary::before {
+  content: ''; width: .42rem; height: .42rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .2s var(--ease);
+}
+.answer-evidence[open] > summary::before { transform: rotate(45deg); }
+.answer-evidence > summary:hover { color: var(--ink); }
+
+/* Once the film has collapsed into the chat bar, the bar sits mid-screen and
+   the lower half of the pinned stage is empty. Pull the next statement up into
+   that empty half so the page doesn't show a blank screen after the morph. */
+@media (prefers-reduced-motion: no-preference) {
+  .film + .say { margin-top: -30vh; position: relative; z-index: 2; }
+}

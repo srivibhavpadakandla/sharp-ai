@@ -13,6 +13,9 @@ interface Props {
   bare?: boolean;
 }
 const { title, description, canonical, noindex = false, jsonLd, bare = false } = Astro.props;
+const NAV = [['/chat', 'Chat'], ['/season', 'Season'], ['/path', 'Path planner'],
+  ['/cad', 'CAD'], ['/sources', 'Sources'], ['/about', 'About']] as const;
+const here = Astro.url.pathname.replace(/\/$/, '') || '/';
 const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).href;
 ---
 <!doctype html>
@@ -68,12 +71,7 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
       <HeaderSearch />
       <div class="site-head__end">
       <nav id="site-nav">
-        <a href="/chat">Chat</a>
-        <a href="/season">Season</a>
-        <a href="/path">Path planner</a>
-        <a href="/cad">CAD</a>
-        <a href="/sources">Sources</a>
-        <a href="/about">About</a>
+        {NAV.map(([href, label]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{label}</a>)}
       </nav>
       <div class="site-head__tools">
         <button id="theme-toggle" type="button" class="themeswitch"
@@ -102,46 +100,28 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
   {!bare && <footer class="site-foot">
     <div class="wrap">
       <div class="cols">
-        <div>
-          <p style="margin-bottom:0.6em">
-            Sharp AI answers from indexed FIRST Tech Challenge documentation:
-            <a href="https://gm0.org" rel="noopener">Game Manual 0</a>, used under
-            <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>,
-            and the official
-            <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>,
-            used under BSD 3-Clause.
-          </p>
-          <p style="margin:0;color:var(--ink-3)">
-            Because Game Manual 0 is licensed non-commercially, this site carries
-            no advertising, no paid tier and no sponsorship. It never will.
-          </p>
+        <div class="foot-brand">
+          <a href="/" class="wordmark"><img src="/logo.svg?v=4" alt="" width="22" height="22" class="wordmark__mark" />Sharp<em>AI</em></a>
+          <p>Made by <strong>Sharpe Face Robotics</strong>.</p>
+          <nav class="foot-nav" aria-label="Footer">
+            <a href="/chat">Chat</a><a href="/season">Season</a><a href="/path">Path planner</a>
+            <a href="/cad">CAD</a><a href="/sources">Sources</a><a href="/about">About</a>
+          </nav>
         </div>
         <div>
-          <p class="eyebrow" style="margin-bottom:0.7em">Indexed sources</p>
-          <p style="margin:0 0 0.8em">
-            <strong style="font-weight:500">Read in full</strong><br />
-            <a href="https://gm0.org" rel="noopener">Game Manual 0</a> · CC BY-NC 4.0<br />
-            <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a> · BSD 3-Clause
-          </p>
-          <p style="margin:0">
-            <strong style="font-weight:500">Indexed by link only</strong><br />
-            <span style="color:var(--ink-3)">
-              REV, Road Runner, CTRL ALT FTC, FTCLib — no open licence published,
-              so their text is never copied here.
-            </span><br />
-            <span style="color:var(--ink-3)">FTC SDK {SDK_VERSION} — API reference and sample OpModes</span>
-          </p>
-          <p style="margin:0.8em 0 0;color:var(--ink-3)">
-            {CORPUS_SECTIONS.toLocaleString()} sections · last indexed {CORPUS_UPDATED}
-          </p>
+          <p class="eyebrow">Licences</p>
+          <p>{'Answers come from indexed FIRST Tech Challenge documentation: '}<a href="https://gm0.org" rel="noopener">Game Manual 0</a>{', used under '}<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>{', and the official '}<a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>{', used under BSD 3-Clause.'}</p>
+          <p class="foot-muted">Because Game Manual 0 is licensed non-commercially, this site carries no advertising, no paid tier and no sponsorship. It never will.</p>
+        </div>
+        <div>
+          <p class="eyebrow">Indexed sources</p>
+          <p><strong>Read in full</strong><br /><a href="https://gm0.org" rel="noopener">Game Manual 0</a> · CC BY-NC 4.0<br /><a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a> · BSD 3-Clause</p>
+          <p class="foot-muted"><strong>Indexed by link only:</strong> REV, Road Runner, CTRL ALT FTC, FTCLib. No open licence is published, so their text is never copied here. FTC SDK {SDK_VERSION}: API reference and sample OpModes.</p>
+          <p class="foot-muted">{CORPUS_SECTIONS.toLocaleString()} sections · last indexed {CORPUS_UPDATED}</p>
         </div>
       </div>
       <p class="disclaimer">
-        Sharp AI is an unofficial, independent project. It is not affiliated with
-        or endorsed by <em>FIRST</em>. Answers are generated by a language model
-        from retrieved documentation and <strong>can be wrong</strong> — always
-        verify against the linked source, and against the official Game Manual
-        for anything rules-related before you act on it.
+        {'Sharp AI is an unofficial, independent project. It is not affiliated with or endorsed by '}<em>FIRST</em>{'. Answers are generated by a language model from retrieved documentation and '}<strong>can be wrong</strong>{'. Always verify against the linked source, and against the official Game Manual for anything rules-related before you act on it.'}
       </p>
     </div>
   </footer>}

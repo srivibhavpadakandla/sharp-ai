@@ -71,11 +71,12 @@ const sections = manual?.sectionCount ?? null;
     </p>
 
     {(['major', 'robot', 'minor'] as const).map((group) => (
-      <section class="changes">
-        <h3>
-          {group === 'major' ? 'Major changes' : group === 'robot' ? 'Robot changes' : 'Minor changes'}
-          <span>{MANUAL_CHANGES[group].length}</span>
-        </h3>
+      <details class="changes soft-card" open={group === 'major'}>
+        <summary>
+          <h3>{group === 'major' ? 'Major changes' : group === 'robot' ? 'Robot changes' : 'Minor changes'}</h3>
+          <span class="changes__count">{MANUAL_CHANGES[group].length}</span>
+          <span class="changes__chev" aria-hidden="true"></span>
+        </summary>
         <ul>
           {MANUAL_CHANGES[group].map((c) => (
             <li>
@@ -86,7 +87,7 @@ const sections = manual?.sectionCount ?? null;
             </li>
           ))}
         </ul>
-      </section>
+      </details>
     ))}
 
     <p class="season__note">
@@ -120,19 +121,25 @@ const sections = manual?.sectionCount ?? null;
   .season__angles li:hover a { color: var(--accent); }
   .season__angles p { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--ink-3); }
 
-  .changes { margin-top: 1.8rem; }
-  .changes h3 {
-    display: flex; align-items: baseline; gap: 0.55rem;
-    font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--ink-3); padding-bottom: 0.45rem; margin-bottom: 0.9rem;
-    border-bottom: 1px solid var(--rule);
+  .changes { margin-top: .7rem; }
+  .changes:first-of-type { margin-top: 1.8rem; }
+  .changes summary {
+    display: flex; align-items: center; gap: .7rem; min-height: 44px;
+    padding: .9rem 1.2rem; cursor: pointer; list-style: none;
   }
-  .changes h3 span {
-    font-family: var(--type-mono); font-size: 0.7rem; letter-spacing: 0;
-    color: var(--ink-4); border: 1px solid var(--rule-strong);
-    border-radius: 999px; padding: 0 0.4rem;
+  .changes summary::-webkit-details-marker { display: none; }
+  .changes h3 { font-size: 1.05rem; margin: 0; }
+  .changes__count {
+    font-family: var(--type-mono); font-size: .7rem; color: var(--on-grad);
+    background: var(--grad-warm); border-radius: 999px; padding: .1rem .5rem;
   }
-  .changes > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .changes__chev {
+    margin-left: auto; width: .5rem; height: .5rem;
+    border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3);
+    transform: rotate(45deg); transition: transform .2s var(--ease);
+  }
+  .changes[open] .changes__chev { transform: rotate(-135deg); }
+  .changes > ul { list-style: none; margin: 0; padding: .2rem 1.2rem 1.2rem; display: grid; gap: 1rem; }
   .changes__head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
   .changes__head strong { font-weight: 500; }
   .changes__head code {

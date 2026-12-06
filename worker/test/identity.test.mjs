@@ -18,6 +18,7 @@ for (const q of ['who made you', 'Who created you?', 'who are you', 'what are yo
     assert.match(body, /Sharp AI/);
     assert.match(body, /not affiliated with/);
     assert.match(body, /made by \*\*Sharpe Face Robotics\*\*/);
+    assert.match(body, /\]\(https:\/\/sharpftc\.pages\.dev\/about\)/, 'the About link is absolute so answers render it');
     assert.doesNotMatch(body, /"citations":\[\{/);
   });
 }

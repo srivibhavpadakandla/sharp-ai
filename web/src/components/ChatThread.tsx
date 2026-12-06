@@ -220,7 +220,7 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
           <div className="chat__turns" aria-busy={busy}>
             {turns.map((t, i) => <ChatTurn key={t.id} turn={t} index={i} isActive={i === active} onFocus={() => setActive(i)} patch={patch} onRetry={() => send(t.question, t.id)} onFollowUp={send} disabled={busy} />)}
             {!turns.length && <div className="chat__empty">
-              <img className="chat__logo" src="/logo.svg?v=4" alt="" width="44" height="44" />
+              <img className="chat__logo" src="/logo.svg?v=5" alt="" width="64" height="64" />
               <h1 className="blur-in">{'What are you working on?'.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${i * 70}ms` }}>{w} </span>)}</h1>
               <p>Answers for your FTC robot, with the documentation beside them.</p>
             </div>}

@@ -38,7 +38,7 @@ export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetr
       <div className="turn__reply">
         {turn.notice && <p className="turn__notice">{turn.notice}</p>}
 
-        <div className="turn__identity"><img className="turn__mark" src="/logo.svg?v=4" alt="" width="18" height="18" /> Sharp AI</div>
+        <div className="turn__identity"><img className="turn__mark" src="/logo.svg?v=5" alt="" width="18" height="18" /> Sharp AI</div>
         {(turn.status === 'thinking' || (turn.status === 'streaming' && !turn.answer && !turn.beyond)) && (
           <div className="turn__thinking" role="status">
             <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>

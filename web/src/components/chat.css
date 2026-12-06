@@ -19,7 +19,7 @@
 .chat__thread:has(.chat__empty) { justify-content: center; }
 .chat__thread:has(.chat__empty) .chat__turns { flex: 0; padding-top: clamp(2rem, 14vh, 9rem); }
 .chat__empty { text-align: center; padding: 0 0 .5rem; }
-.chat__logo { display: block; margin: 0 auto 1.4rem; width: 44px; height: 44px; filter: drop-shadow(0 6px 24px rgba(79, 195, 232, .35)); }
+.chat__logo { display: block; margin: 0 auto 1.4rem; width: 64px; height: 64px; filter: drop-shadow(0 6px 24px rgba(79, 195, 232, .35)); }
 .chat__empty h1 { font-family: var(--type-serif); font-weight: 500; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; letter-spacing: -.04em; margin: 0 0 .7rem; }
 .chat__empty > p { color: var(--ink-3); font-size: 1rem; margin: 0; }
 .chat__starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0 .4rem; }

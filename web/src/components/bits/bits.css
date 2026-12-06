@@ -1,0 +1,32 @@
+/* Styles for the React Bits-style pieces in this folder. */
+.shiny-text {
+  color: transparent;
+  background: linear-gradient(100deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shiny-sweep 2.4s linear infinite;
+}
+@keyframes shiny-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+.spotlight-card {
+  --sx: 50%; --sy: 50%;
+  position: relative; overflow: hidden; isolation: isolate;
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule-strong);
+  border-radius: 16px;
+  transition: border-color .2s, transform .25s var(--ease);
+}
+.spotlight-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0;
+  background: radial-gradient(220px circle at var(--sx) var(--sy), rgba(79, 195, 232, .16), transparent 70%);
+  transition: opacity .3s;
+}
+.spotlight-card:hover::before, .spotlight-card:focus-visible::before { opacity: 1; }
+.spotlight-card:hover { border-color: color-mix(in srgb, #4fc3e8 45%, var(--rule-strong)); transform: translateY(-2px); }
+.spotlight-card:disabled { opacity: .5; cursor: default; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shiny-text { animation: none; color: var(--ink-3); background: none; }
+  .spotlight-card, .spotlight-card:hover { transition: none; transform: none; }
+}

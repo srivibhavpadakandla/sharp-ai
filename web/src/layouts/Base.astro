@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITE_URL, SITE_NAME, SDK_VERSION, CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
-import HeaderSearch from '../components/HeaderSearch.tsx';
+import HeaderSearch from '../components/HeaderSearch.astro';
 
 interface Props {
   title: string;
@@ -49,11 +49,12 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hanken+Grotesk:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
   <!-- Versioned: browsers cache a favicon far more stubbornly than a page, and
        held on to the previous mark through two deploys without the query. -->
-  <link rel="icon" href="/logo.svg?v=3" type="image/svg+xml" />
-  <link rel="icon" href="/favicon.png?v=3" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+  <link rel="icon" href="/logo.svg?v=4" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.png?v=4" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 </head>
 <body>
@@ -61,18 +62,16 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
   <header class="site-head">
     <div class="wrap">
       <a href="/" class="wordmark">
-        <img src="/logo.svg?v=3" alt="" width="26" height="26" class="wordmark__mark" />
+        <img src="/logo.svg?v=4" alt="" width="26" height="26" class="wordmark__mark" />
         Sharp<em>AI</em>
       </a>
-      <HeaderSearch client:idle />
+      <HeaderSearch />
       <div class="site-head__end">
       <nav id="site-nav">
         <a href="/chat">Chat</a>
         <a href="/season">Season</a>
         <a href="/path">Path planner</a>
         <a href="/cad">CAD</a>
-        <a href="/lab">Lab</a>
-        <a href="/error">Paste an error</a>
         <a href="/sources">Sources</a>
         <a href="/about">About</a>
       </nav>
@@ -209,6 +208,16 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
          is told rather than left looking like the one dark hole in a light page. */
       window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
     });
+  </script>
+  <script>
+    // Soft cards: the hover light follows the pointer (React Bits SpotlightCard idea).
+    document.addEventListener('pointermove', (e) => {
+      const card = (e.target as Element | null)?.closest?.<HTMLElement>('.soft-card, .cell');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--sx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--sy', `${e.clientY - r.top}px`);
+    }, { passive: true });
   </script>
 </body>
 </html>

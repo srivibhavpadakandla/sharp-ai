@@ -70,7 +70,7 @@ export const prerender = true;
       </p>
       <p><a href="/sources">Search and inspect the source notebook ↗</a></p>
       <h2>Source coverage</h2>
-      <div class="ab__coverage"><table><thead><tr><th>Source</th><th>Sections</th><th>Use</th></tr></thead><tbody>
+      <div class="ab__coverage soft-card"><table><thead><tr><th>Source</th><th>Sections</th><th>Use</th></tr></thead><tbody>
         {corpus.sources.map((source) => <tr><td><a href={source.homepage} rel="noopener">{source.name}</a></td><td>{source.sections}</td><td>{source.mode === 'full' ? 'Cited excerpts' : source.mode === 'summarize' ? 'Summaries' : 'Titles & links'}</td></tr>)}
       </tbody></table></div>
       <h2>Your conversations</h2>
@@ -114,7 +114,10 @@ export const prerender = true;
   .ab__body .serif-lede { margin-bottom: 2rem; }
   .ab__coverage { overflow-x: auto; }
   .ab__coverage table { width: 100%; font-size: .8rem; border-collapse: collapse; }
-  .ab__coverage th, .ab__coverage td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--rule); }
+  .ab__coverage { margin-bottom: 2rem; }
+  .ab__coverage th, .ab__coverage td { text-align: left; padding: .65rem .9rem; border-bottom: 1px solid var(--rule); }
+  .ab__coverage tr:last-child td { border-bottom: 0; }
+  .ab__coverage th { color: var(--ink-3); font-weight: 500; }
   .ab__body a { color: var(--accent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
   .ab__body a:hover { border-bottom-color: var(--accent); }
 </style>

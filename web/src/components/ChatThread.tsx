@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import LearningContext from './LearningContext';
 import {codeError, type LearningContext as Context, type LearningMode} from '../lib/learning';
 import UsageMeter from './UsageMeter';
 import ChatTurn from './ChatTurn';
 import ConversationHistory from './ConversationHistory';
 import SourceCard from './SourceCard';
-import RobotSpecs from './RobotSpecs';
-import { CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
+import SpotlightCard from './bits/SpotlightCard';
 import { ask } from '../lib/ask';
 import { blankTurn, type Turn, type SeedTurn } from '../lib/chat-types';
 import { loadConversations, saveConversations, conversationMarkdown, contextHistory, type Conversation } from '../lib/conversations';
-import { loadSpecs, specsForPrompt } from '../lib/specs';
 import './sources.css';
 import './chat.css';
 export type { Turn, SeedTurn } from '../lib/chat-types';
@@ -46,9 +43,8 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
   const nextId = useRef(seed ? 1 : 0);
   const started = useRef(false);
   const lastCount = useRef(0);
-  const specsRef = useRef<string | null>(specsForPrompt(loadSpecs()));
+  const specsRef = useRef<string | null>(null);
   const learningRef = useRef<Context>({mode: 'explain', files: []});
-  const updateLearning = useCallback((value: Context) => {learningRef.current = value;}, []);
   const busy = turns.some((t) => t.status === 'thinking' || t.status === 'streaming');
   const activeTurn = turns[active] || turns.at(-1) || null;
   const anyCitations = turns.some((t) => t.citations.length && (t.answer || t.status === 'done' || t.status === 'refused'));
@@ -204,9 +200,11 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
 
   return <section className="chat-workspace">
     <div className="workspace-toolbar">
-      <div className="workspace-title"><span className="workspace-dot" /> <strong>Robot workspace</strong><span className="workspace-subtitle">{CORPUS_SECTIONS.toLocaleString()} indexed sections</span></div>
+      <button type="button" className="chat-action chat-action--icon" onClick={() => setHistoryOpen((v) => !v)} aria-expanded={historyOpen} aria-label="Chat history" title="Chat history">
+        <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" /></svg>
+        {conversations.length > 0 && <span className="chat-action__count">{conversations.length}</span>}
+      </button>
       <div className="workspace-controls">
-        <button type="button" className="chat-action" onClick={() => setHistoryOpen((v) => !v)} aria-expanded={historyOpen}>History{conversations.length ? ` · ${conversations.length}` : ''}</button>
         {turns.length > 0 && <button type="button" className="chat-action" onClick={exportConversation} disabled={busy}>Export</button>}
         {anyCitations && <button type="button" className="chat-action" aria-expanded={sourcesOpen} aria-controls="chat-sources" onClick={() => {
           if (!sourcesOpen && !activeTurn?.citations.length) setActive(Math.max(0, turns.findLastIndex((t) => t.citations.length > 0)));
@@ -222,18 +220,12 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
           <div className="chat__turns" aria-busy={busy}>
             {turns.map((t, i) => <ChatTurn key={t.id} turn={t} index={i} isActive={i === active} onFocus={() => setActive(i)} patch={patch} onRetry={() => send(t.question, t.id)} onFollowUp={send} disabled={busy} />)}
             {!turns.length && <div className="chat__empty">
-              <span className="eyebrow">A workbench for your next idea</span>
-              <h1>What are you<br />working on?</h1>
-              <p>Build, program, and troubleshoot your FTC robot.<br className="desktop-break" /> Get an answer with the documentation beside it.</p>
-              <div className="chat__starters">{STARTERS.map((s, i) => <button type="button" key={s.label} onClick={() => send(s.q)}>
-                <span className="starter-number">0{i + 1}</span><strong>{s.label}</strong><small>{s.detail}</small><span className="starter-arrow" aria-hidden="true">↗</span>
-              </button>)}</div>
-              <div className="chat__freshness"><span className="workspace-dot" /> Documentation refreshed {CORPUS_UPDATED} <a href="/sources">Explore sources ↗</a></div>
+              <img className="chat__logo" src="/logo.svg?v=4" alt="" width="44" height="44" />
+              <h1 className="blur-in">{'What are you working on?'.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${i * 70}ms` }}>{w} </span>)}</h1>
+              <p>Answers for your FTC robot, with the documentation beside them.</p>
             </div>}
           </div>
           <div className="composer-shell">
-            <LearningContext onChange={updateLearning} disabled={busy} resetKey={sessionId} onExplain={() => send('Explain my attached code, point out the important lines, and suggest one small test.', undefined, 'explain')} />
-            <RobotSpecs onChange={(s) => { specsRef.current = specsForPrompt(s); }} />
             <form className="composer" onSubmit={(e) => { e.preventDefault(); if (!busyRef.current) send(draft); }}>
               <div className="composer__field">
                 <textarea ref={composerRef} rows={1} value={draft} maxLength={500} placeholder={turns.length ? 'Ask a follow-up…' : 'Ask about your FTC robot…'} aria-label="Ask a question"
@@ -243,7 +235,13 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
                 {busy ? <button type="button" className="composer__send" onClick={stop} aria-label="Stop response"><span className="stop-square" /></button>
                   : <button className="composer__send" type="submit" disabled={!draft.trim()} aria-label="Send"><span aria-hidden="true">↑</span></button>}
               </div>
-              <div className="composer__meta"><span>{draft.length > 400 ? `${draft.length}/500 characters` : 'Enter to send · Shift + Enter for a new line'}</span><span>{storageError ? 'Could not save — export to keep this chat' : 'Saved on this browser'}</span></div>
+              {(draft.length > 400 || storageError) && <div className="composer__meta">
+                <span>{draft.length > 400 ? `${draft.length}/500 characters` : ''}</span>
+                <span>{storageError ? 'Could not save — export to keep this chat' : ''}</span>
+              </div>}
+              {!turns.length && <div className="chat__starters">{STARTERS.map((s) => <SpotlightCard key={s.label} onClick={() => send(s.q)}>
+                <strong>{s.label}</strong><small>{s.detail}</small>
+              </SpotlightCard>)}</div>}
               <UsageMeter refreshKey={turns.filter((t) => t.status === 'done' || t.status === 'error' || t.status === 'stopped').length} />
               <p className="composer__note">AI can be wrong. Check the sources. Unofficial; not affiliated with <em>FIRST</em>. <a href="/about">Sources & licenses</a></p>
             </form>

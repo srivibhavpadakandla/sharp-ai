@@ -1,0 +1,60 @@
+---
+/**
+ * Search pill centred in the header, present on every page.
+ *
+ * Plain HTML plus a small script rather than a React island: it is on every
+ * page, so as an island it made static pages (Season, About) download React
+ * just to animate a placeholder. Native form GET to /ask is the whole search.
+ */
+import './headersearch.css';
+---
+<form class="hsearch" action="/ask" method="get" role="search">
+  <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
+    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8" />
+    <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+  </svg>
+  <input name="q" placeholder="Search the FTC documentation"
+    aria-label="Search the FTC documentation" maxlength="500" autocomplete="off" required />
+  <kbd>/</kbd>
+</form>
+
+<script>
+  const HINTS = ['mecanum drive', 'odometry pods', 'why my robot browns out',
+    'an OpMode for encoders', 'pedro pathing tuning'];
+  const form = document.querySelector<HTMLFormElement>('.hsearch');
+  const input = form?.querySelector('input');
+  const kbd = form?.querySelector('kbd');
+  if (form && input) {
+    // "/" focuses search, the way it does in most documentation sites.
+    addEventListener('keydown', (e) => {
+      const el = document.activeElement;
+      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+      if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); }
+      if (e.key === 'Escape') input.blur();
+    });
+    input.addEventListener('input', () => { if (kbd) kbd.hidden = !!input.value; });
+    form.addEventListener('submit', (e) => {
+      const q = input.value.trim();
+      if (!q) { e.preventDefault(); return; }
+      input.value = q.slice(0, 500);
+    });
+
+    // Typed hint in the placeholder; paused while the field holds text.
+    const set = (hint: string) => { input.placeholder = hint ? `Try '${hint}'` : 'Search the FTC documentation'; };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(HINTS[0]);
+    else {
+      let phrase = 0, chars = 0, deleting = false;
+      const step = () => {
+        if (input.value) { setTimeout(step, 600); return; }
+        const full = HINTS[phrase];
+        chars += deleting ? -1 : 1;
+        set(full.slice(0, chars));
+        let wait = deleting ? 26 : 54 + Math.random() * 36;
+        if (!deleting && chars === full.length) { deleting = true; wait = 1900; }
+        else if (deleting && chars === 0) { deleting = false; phrase = (phrase + 1) % HINTS.length; wait = 320; }
+        setTimeout(step, wait);
+      };
+      setTimeout(step, 700);
+    }
+  }
+</script>

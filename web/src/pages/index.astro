@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import SearchBox from '../components/SearchBox.tsx';
 import ScatterField from '../components/ScatterField.tsx';
 import { CATEGORIES, SEED_QUESTIONS, SITE_TAGLINE, SITE_URL } from '../lib/config';
 
@@ -30,7 +29,7 @@ const jsonLd = {
   <section class="hero">
     <ScatterField client:idle />
     <div class="wrap">
-      <p class="hero__mark rise d1">Sharp AI</p>
+      <p class="hero__mark rise d1"><span class="hero__badge"><img src="/logo.svg?v=4" alt="" width="14" height="14" /> Grounded in real FTC documentation</span></p>
       <h1 class="hero__title">
         Ask it anything<br /><em>about your robot.</em>
       </h1>
@@ -39,10 +38,18 @@ const jsonLd = {
         claim, reads your stack traces, plans a Pedro Pathing route and hands you
         the Java.
       </p>
-      <div class="hero__actions rise d4">
-        <a class="btn btn--primary" href="/chat">Ask a question</a>
-        <a class="btn" href="/season">See what's indexed</a>
-      </div>
+      <form class="hero__ask rise d4" action="/ask" method="get" role="search">
+        <label class="sr-only" for="hero-q">Ask about your FTC robot</label>
+        <input id="hero-q" name="q" type="text" maxlength="500" autocomplete="off" required
+          placeholder="How do I tune a PID loop for my arm?" />
+        <button type="submit" aria-label="Ask">
+          <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M7 11.5V2.5M3 6.5 7 2.5l4 4" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </form>
+      <p class="hero__links rise d4"><a href="/chat">Open the chat</a><span aria-hidden="true">·</span><a href="/season">See what's indexed</a></p>
     </div>
   </section>
 
@@ -157,8 +164,6 @@ const jsonLd = {
     </div>
   </section>
 
-  <hr class="rule" />
-
   <section id="browse" class="browse">
     <div class="wrap">
       <div class="browse__head">
@@ -188,32 +193,6 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="how">
-    <div class="wrap">
-      <div class="how__grid">
-        <div>
-          <p class="eyebrow">How it works</p>
-          <h2 class="how__title">What happens when you ask</h2>
-        </div>
-        <ol class="how__steps">
-          <li>
-            Your question runs through a keyword search and a semantic search at
-            the same time, and the two lists of results get merged.
-          </li>
-          <li>
-            If nothing in the docs really matches, you get told that. The check
-            runs on the search scores, before any model is called.
-          </li>
-          <li>
-            The model only ever sees the sections that came back. It has to say
-            where each claim came from, and it is told not to invent part
-            numbers, gear ratios or rule numbers. The sections it used sit next
-            to the answer, so you can check it.
-          </li>
-        </ol>
-      </div>
-    </div>
-  </section>
 </Base>
 
 <script>
@@ -487,3 +466,4 @@ const jsonLd = {
     sync();
   }
 </script>
+

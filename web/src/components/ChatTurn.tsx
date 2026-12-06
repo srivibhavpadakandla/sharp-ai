@@ -1,4 +1,5 @@
 import AnswerEvidence from './AnswerEvidence';
+import ShinyText from './bits/ShinyText';
 import { useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '../lib/config';
 import { renderMarkdown } from '../lib/markdown';
@@ -37,11 +38,11 @@ export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetr
       <div className="turn__reply">
         {turn.notice && <p className="turn__notice">{turn.notice}</p>}
 
-        <div className="turn__identity"><span className="turn__mark" aria-hidden="true">✳</span> Sharp AI</div>
+        <div className="turn__identity"><img className="turn__mark" src="/logo.svg?v=4" alt="" width="18" height="18" /> Sharp AI</div>
         {(turn.status === 'thinking' || (turn.status === 'streaming' && !turn.answer && !turn.beyond)) && (
           <div className="turn__thinking" role="status">
             <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
-            <span>{turn.status === 'streaming' ? 'Writing your answer' : 'Finding the right documentation'}…</span>
+            <ShinyText text={turn.status === 'streaming' ? 'Writing your answer…' : 'Finding the right documentation…'} />
           </div>
         )}
 

@@ -141,3 +141,16 @@ test('observed two-equals markers never blend uncited reasoning into grounded te
     });
   }
 });
+
+test('markers without their closing === are still stripped', async () => {
+  const { createAnswerSplitter } = await import('../src/gemini.js');
+  const sp = createAnswerSplitter();
+  const parts = ['===GROUNDED The scheduler is static, so reset it in init [1]. ', 'Then call run() each loop [1].\n\n===BEYOND ', 'Forgetting run() is a common bug.'];
+  let g = '', b = '';
+  for (const p of parts) { const r = sp.push(p); g += r.grounded; b += r.beyond; }
+  const e = sp.end(); g += e.grounded; b += e.beyond;
+  assert.ok(!g.includes('==='), g);
+  assert.ok(!b.includes('==='), b);
+  assert.match(g, /^The scheduler is static/);
+  assert.match(b.trim(), /^Forgetting run\(\)/);
+});

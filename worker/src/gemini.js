@@ -676,7 +676,8 @@ export function createAnswerSplitter() {
   function consumeHeader(final = false) {
     if (headerDone) return true;
     const lead = buffer.replace(/^\s+/, '');
-    const marker = lead.match(/^={2,}GROUNDED\+?={2,}/);
+    // Closing === is optional: production replies have sent "===GROUNDED The...".
+    const marker = lead.match(/^={2,}GROUNDED\+?=*[ \t]*/);
     if (marker && (final || lead.length > marker[0].length)) {
       buffer = lead.slice(marker[0].length).replace(/^\r?\n/, '');
       headerDone = true;
@@ -692,7 +693,7 @@ export function createAnswerSplitter() {
     let grounded = '', beyond = '';
     if (!inBeyond && !consumeHeader(final)) return {grounded, beyond};
     if (!inBeyond) {
-      const marker = /={2,}BEYOND={2,}/.exec(buffer);
+      const marker = /={2,}BEYOND=*[ \t]*/.exec(buffer);
       const ready = marker && (final || marker.index + marker[0].length < buffer.length);
       if (!ready) {
         const safe = final ? 0 : Math.max(0, buffer.length - 64);
@@ -726,7 +727,7 @@ export function createAnswerSplitter() {
 export function stripGroundedMarker(text) {
   // Belt and braces: consumeHeader handles the leading marker, this catches a
   // stray repeat anywhere in the body.
-  return text.replace(/={2,}GROUNDED\+?={2,}/g, '');
+  return text.replace(/={2,}GROUNDED\+?=*[ \t]*/g, '');
 }
 
 /**

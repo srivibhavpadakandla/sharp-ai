@@ -417,11 +417,15 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
         agent.queries = plan.queries || [];
         agent.interpretation = plan.interpretation || null;
 
-        const wide = await retrieveMulti(retrievalEnv, queries);
+        // The rerank reservation does not depend on what the wider search
+        // finds, so it is taken while that search runs.
+        const [wide, rerankBudget] = await Promise.all([
+          retrieveMulti(retrievalEnv, queries),
+          reserveLlmCall(env),
+        ]);
         mark('retrieveMulti');
         const candidates = wide.chunks.length ? wide.chunks : chunks;
 
-        const rerankBudget = await reserveLlmCall(env);
         if (rerankBudget.granted && candidates.length > Number(env.TOP_K || 6)) {
           finalChunks = await rerank(env, question, candidates, Number(env.TOP_K || 6));
           mark('rerank');
@@ -436,6 +440,11 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       finalChunks = chunks;
     }
   }
+
+  // Off topic means retrieval found nothing about the question. Whatever it
+  // did return is the nearest unrelated FTC text, and listing it beside a
+  // geography answer reads as if it supported that answer. Send none.
+  if (offTopic) finalChunks = [];
 
   // The page the student is on is pinned in front of whatever the retrieval
   // and agentic passes settled on. Those passes optimise for resemblance to the
@@ -930,7 +939,11 @@ export default {
       // `answers` without deciding, deliberately, to publish student questions.
       if (p === '/api/usage') {
         // Read-only: polling this cannot spend a question.
-        const [you, pool] = await Promise.all([ipUsage(env, request), llmUsage(env)]);
+        // A signed-in client sends its Firebase token so the meter reads its
+        // own budget; an invalid token simply falls back to the IP count.
+        const bearer = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+        const signedIn = bearer ? await verifyFirebaseToken(env, bearer).catch(() => null) : null;
+        const [you, pool] = await Promise.all([ipUsage(env, request, signedIn?.ok ? signedIn : null), llmUsage(env)]);
         return json({ you, pool }, {}, { ...cors, 'cache-control': 'no-store' });
       }
       if (p === '/api/corpus') return json(corpusInfo, {}, { ...cors, 'cache-control': 'no-store' });

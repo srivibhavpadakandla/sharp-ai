@@ -8,7 +8,7 @@ export function corsHeaders(env, request) {
   return {
     'access-control-allow-origin': ok ? origin : (allowed[0] || '*'),
     'access-control-allow-methods': 'GET,POST,OPTIONS',
-    'access-control-allow-headers': 'content-type',
+    'access-control-allow-headers': 'content-type, authorization',
     'access-control-max-age': '86400',
     vary: 'origin',
   };

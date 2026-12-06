@@ -128,7 +128,7 @@
   letter-spacing: 0.02em;
   color: var(--ink-3);
   border: 1px solid var(--rule);
-  border-radius: var(--r-sm);
+  border-radius: 999px;
   padding: 0.08rem 0.45rem;
   cursor: help;
 }

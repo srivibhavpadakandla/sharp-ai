@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { animate } from 'animejs';
 import { SEASON_TAPE, FIELD_OPTIONS, type FieldMode } from '../lib/field';
 import {
   FIELD_IN, TILE_IN, bezierAt, generateJava, legPoints, poseAtLength, robotCorners,
@@ -240,9 +241,7 @@ export default function PathSim() {
     const Y = (y: number) => css - y * k;      // y up, per Pedro's coordinates
     ctx.clearRect(0, 0, css, css);
 
-    // Read from the canvas, which pins its own light-on-dark palette in CSS: the
-    // field is a dark plate in both themes, so the white tape stays legible.
-    const style = getComputedStyle(cv);
+    const style = getComputedStyle(document.documentElement);
     const accent = style.getPropertyValue('--accent').trim() || '#6edb9a';
     const ink = style.getPropertyValue('--ink').trim() || '#e9edf2';
 
@@ -430,25 +429,16 @@ export default function PathSim() {
   }, [model, sel, u, total, table, dims, obstacles, atDistance, ghosts, chains, activeChain, field, fieldImg]);
 
   useEffect(() => { draw(); }, [draw]);
-  const drawRef = useRef(draw);
-  drawRef.current = draw;
 
-  // Draw the route on once, when the planner first appears. One scalar tween,
-  // so a requestAnimationFrame loop with a quadratic in-out ease is all it needs.
+  // Draw the route on once, when the planner first appears.
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal.current = 1; drawRef.current(); return; }
-    const REVEAL_MS = 1100;
-    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - t0) / REVEAL_MS);
-      reveal.current = ease(t);
-      drawRef.current();
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); reveal.current = 1; };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal.current = 1; draw(); return; }
+    const state = { v: 0 };
+    const a = animate(state, {
+      v: 1, duration: 1100, ease: 'inOut(2)',
+      onUpdate: () => { reveal.current = state.v; draw(); },
+    });
+    return () => { a.pause(); reveal.current = 1; };
   }, []);
   useEffect(() => {
     const on = () => draw();
@@ -589,9 +579,13 @@ export default function PathSim() {
   const pose = total > 0.5 ? poseAtLength(model, table, atDistance) : null;
 
   return (
-    <div className="sim glass">
+    <div className="sim">
       <div className="sim__stage">
         <div className="sim__toolbar">
+          <span className="sim__clock">
+            <strong>{(u * sched.totalSeconds).toFixed(1)}s</strong> / {sched.totalSeconds.toFixed(1)}s
+            <em>({sched.totalInches.toFixed(0)} in)</em>
+          </span>
           <div className="sim__fieldgroup">
             <label className="sim__field" title="What the path is drawn over">
               <span className="sr-only">Field</span>
@@ -609,7 +603,7 @@ export default function PathSim() {
             </label>
             <label className={`sim__fieldimg${fieldImg ? ' is-on' : ''}`}
               title={fieldImg ? `Showing ${fieldName}` : 'Use your own field image; it stays on this machine'}>
-              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="1.4" y="2.6" width="13.2" height="10.8" rx="1.8"
                   fill="none" stroke="currentColor" strokeWidth="1.4" />
                 <path d="M1.8 11.2 5.6 7.6l2.6 2.4 2.6-2.9 3.4 3.6" fill="none"
@@ -636,44 +630,15 @@ export default function PathSim() {
                 title={`Remove ${fieldName}`} aria-label="Remove the field image">×</button>
             )}
           </div>
-          <span className="sim__status" role="status" aria-live="polite">
-            {copied === 'link' ? 'Link copied'
-              : copied === 'link:failed' ? 'Copy the address bar instead'
-              : copied === 'code' ? 'Java copied'
-              : copied === 'code:failed' ? 'Select the code manually' : ''}
-          </span>
           <span className="sim__tools">
-            <button type="button" onClick={undo} title="Undo (Cmd Z)" aria-label="Undo">
-              <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
-                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7.5 4.5 4 8l3.5 3.5" /><path d="M4.5 8H12a4 4 0 0 1 0 8H9" />
-              </svg>
-            </button>
+            <button type="button" onClick={undo} title="Undo (Cmd Z)" aria-label="Undo">⤺</button>
             <button type="button" className={ghosts ? 'is-on' : ''} onClick={() => setGhosts((g) => !g)}
-              aria-pressed={ghosts} title="Trace the robot along the route" aria-label="Toggle robot trace">
-              <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
-                strokeWidth="1.6" strokeLinejoin="round">
-                <rect x="2.5" y="8.5" width="7" height="7" rx="1.4" opacity=".45" />
-                <rect x="6.5" y="6.5" width="7" height="7" rx="1.4" opacity=".7" />
-                <rect x="10.5" y="4.5" width="7" height="7" rx="1.4" />
-              </svg>
-            </button>
+              title="Trace the robot along the route" aria-label="Toggle robot trace">▦</button>
             <button type="button" onClick={() =>
               copy('link', `${location.origin}${location.pathname}#${encodePath(model)}`)}
-              title="Copy a link to this path" aria-label="Copy link">
-              <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
-                strokeWidth="1.7" strokeLinecap="round">
-                <path d="M8.5 11.5a3.2 3.2 0 0 0 4.6 0l2.6-2.6a3.2 3.2 0 0 0-4.6-4.6l-.9.9" />
-                <path d="M11.5 8.5a3.2 3.2 0 0 0-4.6 0l-2.6 2.6a3.2 3.2 0 0 0 4.6 4.6l.9-.9" />
-              </svg>
-            </button>
+              title="Copy a link to this path" aria-label="Copy link">↗</button>
             <button type="button" onClick={() => copy('code', java)}
-              title="Copy the Java" aria-label="Copy code">
-              <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
-                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m7 6-4 4 4 4" /><path d="m13 6 4 4-4 4" />
-              </svg>
-            </button>
+              title="Copy the Java" aria-label="Copy code">{'</>'}</button>
           </span>
         </div>
         <canvas
@@ -685,38 +650,25 @@ export default function PathSim() {
           onPointerCancel={onUp}
         />
         <div className="sim__transport">
-          <button type="button" className="sim__play" onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? 'Pause' : 'Play'}>
-            {playing ? (
-              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor">
-                <rect x="2.5" y="1.5" width="3" height="11" rx="1" /><rect x="8.5" y="1.5" width="3" height="11" rx="1" />
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor">
-                <path d="M3.5 2.2v9.6a.8.8 0 0 0 1.2.7l7.6-4.8a.8.8 0 0 0 0-1.4L4.7 1.5a.8.8 0 0 0-1.2.7Z" />
-              </svg>
-            )}
+          <button type="button" className="sim__play" onClick={() => setPlaying((p) => !p)}>
+            {playing ? 'Pause' : 'Play'}
           </button>
           <input
             type="range" min={0} max={1} step={0.001} value={u}
             onChange={(e) => { setPlaying(false); setU(Number(e.target.value)); }}
             aria-label="Position along path"
           />
-          <span className="sim__clock">
-            <strong>{(u * sched.totalSeconds).toFixed(1)}s</strong>
-            <span>/ {sched.totalSeconds.toFixed(1)}s</span>
-            <em>{sched.totalInches.toFixed(0)} in</em>
+          <span className="sim__read">
+            {pose
+              ? `${(u * sched.totalSeconds).toFixed(1)}s / ${sched.totalSeconds.toFixed(1)}s · ${sched.totalInches.toFixed(0)} in · x ${pose.x.toFixed(1)} · y ${pose.y.toFixed(1)} · ${((pose.heading * 180) / Math.PI).toFixed(0)}°`
+              : '—'}
           </span>
         </div>
-        <p className="sim__hint sim__keys">
-          Click the field to add a point · arrows nudge, shift for 5&Prime; ·
-          delete removes · space plays · {navigator.platform.includes('Mac') ? '\u2318' : 'Ctrl'}Z undoes
-        </p>
       </div>
 
       <div className="sim__side">
         <section className="sim__card sim__pos">
-          <h2>Robot position</h2>
+          <h2>Current robot position</h2>
           <div className="sim__posrow">
             <span>X <strong>{pose ? pose.x.toFixed(2) : '—'}</strong></span>
             <span>Y <strong>{pose ? pose.y.toFixed(2) : '—'}</strong></span>
@@ -772,9 +724,26 @@ export default function PathSim() {
             </label>
           </div>
           <p className="sim__hint">
-            The {sched.totalSeconds.toFixed(1)}s estimate uses only geometry and these limits —
-            no traction, weight or heading cost — so a real robot will be slower.
+            A mecanum robot strafes slower than it drives, so the two speeds are separate.
+            The {sched.totalSeconds.toFixed(1)}s estimate is geometry and these limits only —
+            no traction, weight or heading cost — so a real robot will be slower. Over a
+            144&Prime; field most legs never reach top speed at all; acceleration is usually
+            what binds.
           </p>
+          <label className="sim__check">
+            <input type="checkbox" checked={ghosts} onChange={(e) => setGhosts(e.target.checked)} />
+            Trace the robot along the route
+          </label>
+          <p className="sim__hint sim__keys">
+            Click the field to add a point · arrows nudge, shift for 5&Prime; ·
+            delete removes · space plays · {navigator.platform.includes('Mac') ? '\u2318' : 'Ctrl'}Z undoes
+          </p>
+          <button type="button" className="sim__share" onClick={() =>
+            copy('link', `${location.origin}${location.pathname}#${encodePath(model)}`)}>
+            {copied === 'link' ? 'Link copied'
+              : copied === 'link:failed' ? 'Copy the address bar instead'
+              : 'Copy a link to this path'}
+          </button>
         </section>
 
         <section className="sim__card">
@@ -828,20 +797,19 @@ export default function PathSim() {
                 ? { ...c2, action: e.target.value.slice(0, 60) } : c2))} />
           </label>
           <p className="sim__hint">
-            Each chain becomes its own PathChain, run in order; the action is called when it
-            finishes. Split a chain to act partway along.
+            Each chain becomes its own PathChain, followed in order. An action becomes a
+            call after that chain finishes — Pedro documents no mid-path callback, so split
+            a chain in two if you need one partway along.
           </p>
         </section>
 
         <section className="sim__card">
           <h2>Waypoints <em>({model.points.length})</em></h2>
-          <div className="sim__labels" aria-hidden="true"><span>name</span><span>x</span><span>y</span><span>heading°</span></div>
           <ol className="sim__list">
             {model.points.map((p, i) => (
               <li key={i} className={activePoint === i ? 'is-on' : ''}>
                 <button type="button" onClick={() => setSel({ kind: 'point', i })}>{i + 1}</button>
                 <input className="sim__name" value={p.name ?? ''} placeholder={`pose${i + 1}`}
-                  aria-label={`Name of waypoint ${i + 1}`}
                   onChange={(e) => setPoint(i, { name: e.target.value })} />
                 <input type="number" value={p.x} step={0.5}
                   onChange={(e) => setPoint(i, { x: clampField(Number(e.target.value)) })} aria-label={`x of waypoint ${i + 1}`} />
@@ -854,6 +822,7 @@ export default function PathSim() {
               </li>
             ))}
           </ol>
+          <div className="sim__labels"><span>name</span><span>x</span><span>y</span><span>heading°</span></div>
           <button type="button" className="sim__add" onClick={addPoint}>Add waypoint</button>
         </section>
 
@@ -896,9 +865,6 @@ export default function PathSim() {
 
         <section className="sim__card">
           <h2>Obstacles <em>({obstacles.length})</em></h2>
-          {obstacles.length > 0 && (
-            <div className="sim__labels sim__labels--obs" aria-hidden="true"><span>name</span><span>x</span><span>y</span><span>w</span><span>h</span></div>
-          )}
           <ol className="sim__obs">
             {obstacles.map((o, i) => (
               <li key={o.id}>
@@ -914,12 +880,15 @@ export default function PathSim() {
               </li>
             ))}
           </ol>
+          {obstacles.length > 0 && (
+            <div className="sim__labels sim__labels--obs"><span>name</span><span>x</span><span>y</span><span>w</span><span>h</span></div>
+          )}
           <button type="button" className="sim__add" disabled={obstacles.length >= 12}
             onClick={() => setObstacles([...obstacles, {
               id: `o${Date.now().toString(36)}`, name: `Obstacle ${obstacles.length + 1}`,
               x: 60, y: 60, w: 24, h: 24,
             }])}>Add obstacle</button>
-          <p className="sim__hint">Checked against the robot's footprint along the whole route.</p>
+          <p className="sim__hint">Anything the robot must not drive through. Checked against the footprint along the whole route.</p>
         </section>
 
         {warnings.length > 0 && (
@@ -942,7 +911,7 @@ export default function PathSim() {
             spellCheck={false}
             onChange={(e) => setPaste(e.target.value)}
           />
-          <button type="button" className="btn sim__wide" onClick={() => {
+          <button type="button" className="sim__share" onClick={() => {
             const res = /PoseFactory|\bp\.of\(/.test(paste) ? parsePedro3(paste) : parseJava(paste);
             setImportNote(res.note);
             if (res.model) { remember(model); setModel(res.model); setSel({ kind: 'point', i: 0 }); }
@@ -956,11 +925,11 @@ export default function PathSim() {
             <select aria-label="Pedro Pathing version" value={pedroVersion} onChange={(e) => setPedroVersion(e.target.value as '3' | '2')}>
               <option value="3">Pedro 3</option><option value="2">Pedro 2</option>
             </select>
-            <button type="button" className="btn btn--primary" onClick={() => copy('code', java)}>
+            <button type="button" onClick={() => copy('code', java)}>
               {copied === 'code' ? 'Copied' : copied === 'code:failed' ? 'Select it manually' : 'Copy'}
             </button>
           </div>
-          <p className="sim__hint">Pick your installed Pedro version. Set up your Constants class and fill in any TODO actions before running.</p>
+          <p className="sim__hint">Match the export to your installed Pedro version. Configure your Constants class and implement any TODO actions before running.</p>
           <pre className="sim__code"><code>{java}</code></pre>
         </section>
       </div>

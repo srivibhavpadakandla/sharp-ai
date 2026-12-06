@@ -1,31 +1,19 @@
 import AnswerEvidence from './AnswerEvidence';
-import { ChatProgress, NoCoverage } from './ChatProgress';
-import { IconCopy, IconCheck, IconThumbUp, IconThumbDown, IconRetry } from './icons';
 import { useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '../lib/config';
 import { renderMarkdown } from '../lib/markdown';
 import { answerMarkdown } from '../lib/conversations';
 import type { Turn } from '../lib/chat-types';
 
-/** One-tap ways to keep going, sent as ordinary follow-ups with the thread as context. */
-const QUICK = [
-  { label: 'Explain it simpler', q: 'Explain your last answer more simply, for someone new to FTC.' },
-  { label: 'Show me the code', q: 'Show me the Java code for that, using the FTC SDK.' },
-  { label: 'Go deeper', q: 'Go deeper on that: more detail, the reasoning behind each step, and the common mistakes.' },
-];
-
-export default function ChatTurn({ turn, index, isActive, isLast, onFocus, patch, onRetry, onFollowUp, onEdit, disabled }: {
-  turn: Turn; index: number; isActive: boolean; isLast: boolean; onFocus: () => void;
-  onEdit: () => void;
+export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetry, onFollowUp, disabled }: {
+  turn: Turn; index: number; isActive: boolean; onFocus: () => void;
   patch: (id: number, fn: (t: Turn) => Partial<Turn>) => void;
   onRetry: () => void;
   onFollowUp: (question: string) => void;
   disabled: boolean;
 }) {
   const html = useMemo(
-    // The model occasionally mangles its section delimiter (e.g. ===B2C===);
-    // a bare marker line is never content, so it is dropped before rendering.
-    () => renderMarkdown(turn.answer.replace(/^[ \t]*={2,}[A-Z0-9 _-]{1,24}={2,}[ \t]*$/gm, ''), turn.citations.length),
+    () => renderMarkdown(turn.answer, turn.citations.length),
     [turn.answer, turn.citations.length],
   );
   const [copied, setCopied] = useState(false);
@@ -44,16 +32,18 @@ export default function ChatTurn({ turn, index, isActive, isLast, onFocus, patch
     >
       {/* Only the person's message gets a container — the answer stays a
           document, which is what the split-pane reading experience needs. */}
-      <div className="turn__you">
-        {isLast && !disabled && <button type="button" className="turn__edit" onClick={onEdit} title="Edit and resend (↑)">Edit</button>}
-        <p>{turn.question}</p>
-      </div>
+      <div className="turn__you"><p>{turn.question}</p></div>
 
       <div className="turn__reply">
         {turn.notice && <p className="turn__notice">{turn.notice}</p>}
 
-        <div className="turn__identity"><img src="/logo.svg?v=6" alt="" width="24" height="24" className={`turn__mark${turn.status === 'thinking' || (turn.status === 'streaming' && !turn.answer) ? ' is-busy' : ''}`} /> Sharp AI</div>
-        {(turn.status === 'thinking' || (turn.status === 'streaming' && !turn.answer && !turn.beyond)) && <ChatProgress turn={turn} />}
+        <div className="turn__identity"><span className="turn__mark" aria-hidden="true">✳</span> Sharp AI</div>
+        {(turn.status === 'thinking' || (turn.status === 'streaming' && !turn.answer && !turn.beyond)) && (
+          <div className="turn__thinking" role="status">
+            <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
+            <span>{turn.status === 'streaming' ? 'Writing your answer' : 'Finding the right documentation'}…</span>
+          </div>
+        )}
 
         {turn.agent?.escalated && (
           <p className="turn__agent" title={turn.agent.interpretation || undefined}>
@@ -68,24 +58,24 @@ export default function ChatTurn({ turn, index, isActive, isLast, onFocus, patch
         {turn.error && <div className="turn__error" role="alert">{turn.error}</div>}
         {turn.status === 'stopped' && <p className="turn__notice">Response stopped.</p>}
         {(turn.status === 'error' || turn.status === 'stopped') && (
-          <button className="chat-action" type="button" onClick={onRetry}><IconRetry width={15} height={15} /> Try again</button>
+          <button className="chat-action" type="button" onClick={onRetry}>Try again</button>
         )}
 
         <div className="prose turn__prose" dangerouslySetInnerHTML={{ __html: html }} />
 
         <AnswerEvidence claims={turn.evidence || []} citations={turn.citations} />
-        {(turn.status === 'refused' || (turn.status === 'done' && !turn.citations.length && (turn.answer || turn.beyond).trim())) && (
-          <NoCoverage refused={turn.status === 'refused'} onAsk={onFollowUp} disabled={disabled} />
-        )}
+        {turn.status === 'done' && turn.tutor?.followUps?.length && <div className="tutor-followups" aria-label="Suggested follow-up replies">
+          {turn.tutor.followUps.map((question) => <button type="button" className="chat-action" key={question} disabled={disabled} onClick={() => onFollowUp(question)}>{question}</button>)}
+        </div>}
         {turn.status === 'done' && turn.answer && (
           <div className="rate">
-            <button className="rate__btn" type="button" onClick={copyAnswer} aria-label={copied ? 'Copied' : 'Copy answer'} title="Copy answer">{copied ? <IconCheck width={16} height={16} /> : <IconCopy width={16} height={16} />}</button>
+            <button className="rate__btn" type="button" onClick={copyAnswer}>{copied ? 'Copied' : 'Copy answer'}</button>
+            <span>Helpful?</span>
             {(['up', 'down'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 className={turn.rated === v ? 'rate__btn rate__btn--on' : 'rate__btn'}
-                aria-label={v === 'up' ? 'Helpful' : 'Not helpful'} title={v === 'up' ? 'Helpful' : 'Not helpful'}
                 disabled={!!turn.rated}
                 onClick={() => {
                   patch(turn.id, () => ({ rated: v }));
@@ -100,7 +90,7 @@ export default function ChatTurn({ turn, index, isActive, isLast, onFocus, patch
                     }),
                   }).catch(() => {});
                 }}
-              >{v === 'up' ? <IconThumbUp width={16} height={16} /> : <IconThumbDown width={16} height={16} />}</button>
+              >{v === 'up' ? 'Yes' : 'No'}</button>
             ))}
             {turn.rated === 'up' && <span className="rate__thanks">Logged — thank you.</span>}
             {/* A bare no says something is wrong but not what, and the reason is
@@ -133,9 +123,6 @@ export default function ChatTurn({ turn, index, isActive, isLast, onFocus, patch
               </span>
             )}
             {turn.reason && <span className="rate__thanks">Logged — that helps, thank you.</span>}
-            {isLast && turn.citations.length > 0 && <span className="quick" aria-label="Keep going">
-              {QUICK.map((a) => <button key={a.label} type="button" className="quick__btn" disabled={disabled} onClick={() => onFollowUp(a.q)}>{a.label}</button>)}
-            </span>}
           </div>
         )}
 

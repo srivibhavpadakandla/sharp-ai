@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import LearningContext from './LearningContext';
 import {codeError, type LearningContext as Context, type LearningMode} from '../lib/learning';
 import UsageMeter from './UsageMeter';
@@ -8,22 +8,18 @@ import SourceCard from './SourceCard';
 import RobotSpecs from './RobotSpecs';
 import { CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
 import { ask } from '../lib/ask';
-import { prewarmTurnstile } from '../lib/turnstile';
-import CitePreview, { type CiteHit } from './CitePreview';
 import { blankTurn, type Turn, type SeedTurn } from '../lib/chat-types';
 import { loadConversations, saveConversations, conversationMarkdown, contextHistory, type Conversation } from '../lib/conversations';
 import { loadSpecs, specsForPrompt } from '../lib/specs';
 import './sources.css';
 import './chat.css';
-import SpotlightCard from './bits/SpotlightCard';
-import { IconHistory, IconExport, IconSidebar, IconCompose, IconClose, IconArrowUp, IconDrive, IconBug, IconCode, IconBook } from './icons';
 export type { Turn, SeedTurn } from '../lib/chat-types';
 
 const STARTERS = [
-  { label: 'Pick a drivetrain', detail: 'Mechanisms and tradeoffs', q: 'What should I consider when choosing an FTC drivetrain?', Icon: IconDrive },
-  { label: 'Fix an error', detail: 'Crashes and stack traces', q: 'My OpMode crashes with "Unable to find a hardware device". How do I fix it?', Icon: IconBug },
-  { label: 'Write an OpMode', detail: 'Grounded in the FTC SDK', q: 'Show me a field-centric mecanum TeleOp with the FTC IMU.', Icon: IconCode },
-  { label: 'Learn BIOBUZZ', detail: 'Rules and scoring', q: 'How does BIOBUZZ scoring work, and which rules should I read?', Icon: IconBook },
+  { label: 'Design a drivetrain', detail: 'Mechanisms & tradeoffs', q: 'What should I consider when choosing an FTC drivetrain?' },
+  { label: 'Debug my robot', detail: 'A practical checklist', q: 'My robot loses power mid-match. What should I check first?' },
+  { label: 'Write an OpMode', detail: 'Grounded in the FTC SDK', q: 'Show me a field-centric mecanum TeleOp with the FTC IMU.' },
+  { label: 'Understand BIOBUZZ', detail: 'Rules & scoring', q: 'How does BIOBUZZ scoring work, and which rules should I read?' },
 ];
 
 export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask', seed = null }: {
@@ -40,8 +36,6 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
   const [sessionId, setSessionId] = useState('');
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [outOfQuestions, setOutOfQuestions] = useState(false);
   const turnsRef = useRef(turns);
   const conversationsRef = useRef<Conversation[]>([]);
   const threadRef = useRef<HTMLDivElement>(null);
@@ -57,8 +51,7 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
   const updateLearning = useCallback((value: Context) => {learningRef.current = value;}, []);
   const busy = turns.some((t) => t.status === 'thinking' || t.status === 'streaming');
   const activeTurn = turns[active] || turns.at(-1) || null;
-  // Sources show the moment the server sends them, before the answer starts.
-  const anyCitations = turns.some((t) => t.citations.length > 0);
+  const anyCitations = turns.some((t) => t.citations.length && (t.answer || t.status === 'done' || t.status === 'refused'));
 
   const changeTurns = useCallback((fn: (all: Turn[]) => Turn[]) => {
     const next = fn(turnsRef.current);
@@ -110,25 +103,6 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
     busyRef.current = false;
     changeTurns((all) => all.map((t) => t.status === 'thinking' || t.status === 'streaming' ? { ...t, status: 'stopped' } : t));
   };
-  const startEdit = () => {
-    const last = turnsRef.current.at(-1);
-    if (!last || busyRef.current) return;
-    setEditingId(last.id); setDraft(last.question);
-    requestAnimationFrame(() => { const el = composerRef.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
-  };
-  const cancelEdit = () => { setEditingId(null); setDraft(''); };
-  const submit = () => {
-    if (busyRef.current || !draft.trim()) return;
-    send(draft, editingId ?? undefined);
-    setEditingId(null);
-  };
-  const lookupCite = useCallback((turn: number, n: number): CiteHit | null => {
-    const t = turnsRef.current[turn];
-    const citation = t?.citations.find((c) => c.n === n);
-    if (!t || !citation) return null;
-    return { citation, text: t.excerpts.find((e) => e.chunkId === citation.chunkId)?.text };
-  }, []);
-
   const persist = useCallback(() => {
     if (!sessionId || !turnsRef.current.length) return;
     const item: Conversation = { id: sessionId, title: turnsRef.current[0].question.slice(0, 80),
@@ -142,7 +116,6 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    prewarmTurnstile();
     setSourcesOpen(window.innerWidth >= 900);
     const saved = loadConversations();
     conversationsRef.current = saved;
@@ -229,55 +202,17 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
     el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [draft]);
 
-  const title = turns[0]?.question || 'New chat';
-  const last = turns.at(-1);
-  const empty = !turns.length;
-
-  const composer = <div className="composer-shell">
-    {editingId !== null && <p className="composer__editing">Editing your last question · <button type="button" onClick={cancelEdit}>Cancel</button> <kbd>Esc</kbd></p>}
-    {!busy && editingId === null && last?.status === 'done' && last.tutor?.followUps?.length ? <div className="composer__suggest" aria-label="Suggested follow-ups">
-      {last.tutor.followUps.map((q) => <button key={q} type="button" className="chat-action" onClick={() => send(q)}>{q}</button>)}
-    </div> : null}
-    {outOfQuestions && <p className="composer__limit" role="status">You have used today’s questions. They reset at midnight UTC — your chats and sources are still here to read.</p>}
-    <form className="composer glass-strong" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <div className="composer__field">
-        <textarea ref={composerRef} rows={1} value={draft} maxLength={500} disabled={outOfQuestions}
-          placeholder={outOfQuestions ? 'No questions left today' : turns.length ? 'Ask a follow-up…' : 'Ask about your FTC robot…'} aria-label="Ask a question"
-          onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
-            else if (e.key === 'ArrowUp' && !draft && turns.length && !busyRef.current) { e.preventDefault(); startEdit(); }
-            else if (e.key === 'Escape' && editingId !== null) { e.preventDefault(); cancelEdit(); }
-          }} />
-        {busy ? <button type="button" className="composer__send composer__send--stop" onClick={stop} aria-label="Stop response"><span className="stop-square" /></button>
-          : <button className="composer__send" type="submit" disabled={!draft.trim()} aria-label="Send"><IconArrowUp width={18} height={18} strokeWidth={2.2} /></button>}
-      </div>
-      <div className="composer__tools">
-        <LearningContext onChange={updateLearning} disabled={busy} resetKey={sessionId} onExplain={() => send('Explain my attached code, point out the important lines, and suggest one small test.', undefined, 'explain')} />
-        <RobotSpecs onChange={(s) => { specsRef.current = specsForPrompt(s); }} />
-        <span className="composer__count">{draft.length > 400 ? `${draft.length}/500` : ''}</span>
-      </div>
-    </form>
-    <div className="composer__meta">
-      <UsageMeter refreshKey={turns.filter((t) => t.status === 'done' || t.status === 'error' || t.status === 'stopped').length} onRemaining={(n) => setOutOfQuestions(n <= 0)} />
-      <span>{storageError ? 'Could not save. Export to keep this chat.' : 'Saved on this browser'} · AI can be wrong, check the sources · <a href="/about">Unofficial</a></span>
-    </div>
-  </div>;
-
-  return <section className={`chat-workspace${empty ? ' is-empty' : ''}`}>
-    <div className="chatbar">
-      <div className="chatbar__inner glass-strong">
-        <p className="chatbar__title" title={title}>{title}</p>
-        <div className="chatbar__actions">
-          <button type="button" className="chat-icon" onClick={() => setHistoryOpen((v) => !v)} aria-expanded={historyOpen} aria-label="History" title="History">
-            <IconHistory />{conversations.length > 0 && <span className="chat-icon__badge">{conversations.length}</span>}
-          </button>
-          {turns.length > 0 && <button type="button" className="chat-icon" onClick={exportConversation} disabled={busy} aria-label="Export as Markdown" title="Export as Markdown"><IconExport /></button>}
-          {anyCitations && <button type="button" className="chat-icon" aria-expanded={sourcesOpen} aria-controls="chat-sources" aria-label="Sources" title="Sources" onClick={() => {
-            if (!sourcesOpen && !activeTurn?.citations.length) setActive(Math.max(0, turns.findLastIndex((t) => t.citations.length > 0)));
-            setSourcesOpen((v) => !v);
-          }}><IconSidebar /></button>}
-          <button type="button" className="chat-new" onClick={newConversation}><IconCompose width={16} height={16} /> New chat</button>
-        </div>
+  return <section className="chat-workspace">
+    <div className="workspace-toolbar">
+      <div className="workspace-title"><span className="workspace-dot" /> <strong>Robot workspace</strong><span className="workspace-subtitle">{CORPUS_SECTIONS.toLocaleString()} indexed sections</span></div>
+      <div className="workspace-controls">
+        <button type="button" className="chat-action" onClick={() => setHistoryOpen((v) => !v)} aria-expanded={historyOpen}>History{conversations.length ? ` · ${conversations.length}` : ''}</button>
+        {turns.length > 0 && <button type="button" className="chat-action" onClick={exportConversation} disabled={busy}>Export</button>}
+        {anyCitations && <button type="button" className="chat-action" aria-expanded={sourcesOpen} aria-controls="chat-sources" onClick={() => {
+          if (!sourcesOpen && !activeTurn?.citations.length) setActive(Math.max(0, turns.findLastIndex((t) => t.citations.length > 0)));
+          setSourcesOpen((v) => !v);
+        }}>Sources</button>}
+        <button type="button" className="chat-action chat-action--primary" onClick={newConversation}>+ New chat</button>
       </div>
     </div>
     <div className="workspace-body">
@@ -285,34 +220,41 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
       <div className={`chat${anyCitations && sourcesOpen ? '' : ' chat--norail'}`}>
         <div className="chat__thread" ref={threadRef}>
           <div className="chat__turns" aria-busy={busy}>
-            {turns.map((t, i) => <ChatTurn key={t.id} turn={t} index={i} isActive={i === active} isLast={i === turns.length - 1} onFocus={() => setActive(i)} patch={patch} onRetry={() => send(t.question, t.id)} onFollowUp={send} onEdit={startEdit} disabled={busy || outOfQuestions} />)}
-            {empty && <div className="chat__empty">
-              <img className="chat__logo" src="/logo.svg?v=6" alt="" width="64" height="64" />
-              <h1>What are you building?</h1>
-              <p>Ask about your FTC robot. Every answer comes with the documentation beside it.</p>
+            {turns.map((t, i) => <ChatTurn key={t.id} turn={t} index={i} isActive={i === active} onFocus={() => setActive(i)} patch={patch} onRetry={() => send(t.question, t.id)} onFollowUp={send} disabled={busy} />)}
+            {!turns.length && <div className="chat__empty">
+              <span className="eyebrow">A workbench for your next idea</span>
+              <h1>What are you<br />working on?</h1>
+              <p>Build, program, and troubleshoot your FTC robot.<br className="desktop-break" /> Get an answer with the documentation beside it.</p>
+              <div className="chat__starters">{STARTERS.map((s, i) => <button type="button" key={s.label} onClick={() => send(s.q)}>
+                <span className="starter-number">0{i + 1}</span><strong>{s.label}</strong><small>{s.detail}</small><span className="starter-arrow" aria-hidden="true">↗</span>
+              </button>)}</div>
+              <div className="chat__freshness"><span className="workspace-dot" /> Documentation refreshed {CORPUS_UPDATED} <a href="/sources">Explore sources ↗</a></div>
             </div>}
           </div>
-          {composer}
-          {empty && <div className="chat__starters">{STARTERS.map(({ label, detail, q, Icon }) => (
-            <SpotlightCard key={label} className="starter" spotlightColor="rgba(79, 195, 232, 0.2)" spotlightSize={260}
-              style={{ '--spotlight-card-surface': 'var(--glass-bg)', '--spotlight-card-border': 'var(--rule-strong)', '--spotlight-card-shadow': 'none' } as CSSProperties}>
-              <button type="button" onClick={() => send(q)}>
-                <span className="starter__icon"><Icon /></span>
-                <strong>{label}</strong><small>{detail}</small>
-              </button>
-            </SpotlightCard>
-          ))}</div>}
-          {empty && <p className="chat__freshness"><span className="dot-live" /> {CORPUS_SECTIONS.toLocaleString()} sections · refreshed {CORPUS_UPDATED} · <a href="/sources">Explore sources</a></p>}
+          <div className="composer-shell">
+            <LearningContext onChange={updateLearning} disabled={busy} resetKey={sessionId} onExplain={() => send('Explain my attached code, point out the important lines, and suggest one small test.', undefined, 'explain')} />
+            <RobotSpecs onChange={(s) => { specsRef.current = specsForPrompt(s); }} />
+            <form className="composer" onSubmit={(e) => { e.preventDefault(); if (!busyRef.current) send(draft); }}>
+              <div className="composer__field">
+                <textarea ref={composerRef} rows={1} value={draft} maxLength={500} placeholder={turns.length ? 'Ask a follow-up…' : 'Ask about your FTC robot…'} aria-label="Ask a question"
+                  onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busyRef.current) send(draft); }
+                  }} />
+                {busy ? <button type="button" className="composer__send" onClick={stop} aria-label="Stop response"><span className="stop-square" /></button>
+                  : <button className="composer__send" type="submit" disabled={!draft.trim()} aria-label="Send"><span aria-hidden="true">↑</span></button>}
+              </div>
+              <div className="composer__meta"><span>{draft.length > 400 ? `${draft.length}/500 characters` : 'Enter to send · Shift + Enter for a new line'}</span><span>{storageError ? 'Could not save — export to keep this chat' : 'Saved on this browser'}</span></div>
+              <UsageMeter refreshKey={turns.filter((t) => t.status === 'done' || t.status === 'error' || t.status === 'stopped').length} />
+              <p className="composer__note">AI can be wrong. Check the sources. Unofficial; not affiliated with <em>FIRST</em>. <a href="/about">Sources & licenses</a></p>
+            </form>
+          </div>
         </div>
-        {anyCitations && sourcesOpen && <button type="button" className="chat__scrim" aria-label="Close sources" onClick={() => setSourcesOpen(false)} />}
-        {anyCitations && sourcesOpen && <aside className="chat__rail glass" id="chat-sources" ref={railRef} aria-label="Answer sources">
-          <span className="chat__grab" aria-hidden="true" />
-          <div className="chat__railhead"><div><p className="chat__railtitle">Sources</p><p><span className="hint-hover">Hover a number in the answer to preview it, or click to jump here.</span><span className="hint-touch">Tap a number in the answer to jump here.</span></p></div><span className="chat__count">{activeTurn?.citations.length || 0}</span><button className="chat-icon rail-close" type="button" aria-label="Close sources" onClick={() => setSourcesOpen(false)}><IconClose /></button></div>
+        {anyCitations && sourcesOpen && <aside className="chat__rail" id="chat-sources" ref={railRef} aria-label="Answer sources">
+          <div className="chat__railhead"><div><span className="eyebrow">Source notebook</span><p>Check the evidence.</p></div><span className="chat__count">{activeTurn?.citations.length || 0}</span><button className="chat-action rail-close" type="button" aria-label="Close sources" onClick={() => setSourcesOpen(false)}>×</button></div>
           {activeTurn?.citations.length ? activeTurn.citations.map((c) => <SourceCard key={c.chunkId} citation={c} text={activeTurn.excerpts.find((e) => e.chunkId === c.chunkId)?.text} active={activeCite === c.n} onEnter={() => setActiveCite(c.n)} />)
             : <p className="chat__railempty">Select a response to read its sources.</p>}
         </aside>}
       </div>
     </div>
-    <CitePreview rootRef={threadRef} lookup={lookupCite} onOpen={focusSource} />
   </section>;
 }

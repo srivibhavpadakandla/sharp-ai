@@ -1,9 +1,7 @@
 ---
 import '../styles/global.css';
-import '../styles/chrome.css';
-import archivoUrl from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
-import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import { SITE_URL, SITE_NAME, SDK_VERSION, CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
+import HeaderSearch from '../components/HeaderSearch.tsx';
 
 interface Props {
   title: string;
@@ -16,33 +14,13 @@ interface Props {
 }
 const { title, description, canonical, noindex = false, jsonLd, bare = false } = Astro.props;
 const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).href;
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const fontUrls = [archivoUrl, monoUrl];
-const isChat = path === '/chat' || path === '/ask';
-
-const NAV = [
-  { href: '/chat', label: 'Chat' },
-  { href: '/season', label: 'Season' },
-  { href: '/path', label: 'Planner' },
-  { href: '/cad', label: 'CAD' },
-  { href: '/sources', label: 'Sources' },
-  { href: '/about', label: 'About' },
-];
-const current = (href: string) => (path === href || (href === '/chat' && path === '/ask') ? 'page' : undefined);
-
-/* Tab-bar icons, drawn on a 24px grid at 1.8 stroke to match SF Symbols' weight. */
-const TABS = [
-  { href: '/', label: 'Home', d: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z' },
-  { href: '/chat', label: 'Chat', d: 'M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z' },
-  { href: '/path', label: 'Planner', d: 'M6 18c0-4 3-5 6-6s6-2 6-6M6 18a2 2 0 1 0 0 .01M18 6a2 2 0 1 0 0 .01' },
-  { href: '/season', label: 'Season', d: 'M12 3.5 14.6 9l5.9.6-4.4 4 1.3 5.9L12 16.5l-5.4 3 1.3-5.9-4.4-4 5.9-.6z' },
-  { href: '/sources', label: 'Sources', d: 'M5 4.5h9.5L19 9v10.5H5zM14.5 4.5V9H19M8.5 13h7M8.5 16h5' },
-];
 ---
 <!doctype html>
 <html lang="en">
 <head>
   <script is:inline>
+    /* Runs before first paint: a theme applied from a module or an island
+       shows one frame of the wrong colours, which is worse than no toggle. */
     (function () {
       try {
         var t = localStorage.getItem('theme');
@@ -54,9 +32,7 @@ const TABS = [
     })();
   </script>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#e9eaec" media="(prefers-color-scheme: light)" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={url} />
@@ -64,119 +40,175 @@ const TABS = [
   <meta property="og:image" content={new URL('/og.png', Astro.site ?? SITE_URL).href} />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Sharp AI — FTC answers with the source beside them" />
+  <meta property="og:image:alt" content="Sharp AI — search every FTC doc at once" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content={SITE_NAME} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={url} />
   <meta name="twitter:card" content="summary_large_image" />
-  {fontUrls.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
-  <link rel="icon" href="/logo.svg?v=6" type="image/svg+xml" />
-  <link rel="icon" href="/favicon.png?v=6" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Versioned: browsers cache a favicon far more stubbornly than a page, and
+       held on to the previous mark through two deploys without the query. -->
+  <link rel="icon" href="/logo.svg?v=3" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.png?v=3" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 </head>
-<body class:list={[{ 'is-bare': bare, 'is-chat': isChat }]}>
-    <a class="skip" href="#main">Skip to content</a>
-
+<body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="site-head">
-    <div class="site-head__bar">
-      <a href="/" class="wordmark" aria-label="Sharp AI home">
-        <img src="/logo.svg?v=6" alt="" width="24" height="24" class="wordmark__mark" />
-        <span>sharp<b>AI</b></span>
+    <div class="wrap">
+      <a href="/" class="wordmark">
+        <img src="/logo.svg?v=3" alt="" width="26" height="26" class="wordmark__mark" />
+        Sharp<em>AI</em>
       </a>
-      <nav class="site-nav" aria-label="Main">
-        {NAV.map((n, i) => <a href={n.href} aria-current={current(n.href)}><small aria-hidden="true">{String(i + 1).padStart(2, "0")}</small>{n.label}</a>)}
+      <HeaderSearch client:idle />
+      <div class="site-head__end">
+      <nav id="site-nav">
+        <a href="/chat">Chat</a>
+        <a href="/season">Season</a>
+        <a href="/path">Path planner</a>
+        <a href="/cad">CAD</a>
+        <a href="/lab">Lab</a>
+        <a href="/error">Paste an error</a>
+        <a href="/sources">Sources</a>
+        <a href="/about">About</a>
       </nav>
       <div class="site-head__tools">
-        <form class="hsearch" action="/ask" method="get" role="search">
-          <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.9" />
-            <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-          </svg>
-          <input id="hsearch" name="q" maxlength="500" required placeholder="Ask anything" aria-label="Ask Sharp AI a question" autocomplete="off" />
-          <kbd aria-hidden="true">/</kbd>
-        </form>
-        <button id="theme-toggle" type="button" class="iconbtn" aria-label="Switch between light and dark" title="Light / dark">
-          <svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true" class="themeswitch__sun">
+        <button id="theme-toggle" type="button" class="themeswitch"
+          aria-label="Switch between light and dark" title="Light / dark">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" class="themeswitch__sun">
             <circle cx="8" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <path d="M8 .9v2M8 13.1v2M.9 8h2M13.1 8h2M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M8 .9v2.0M8 13.1v2.0M.9 8h2.0M13.1 8h2.0M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
-          <svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true" class="themeswitch__moon">
-            <path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6 5.9 5.9 0 1 0 13.4 9.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" class="themeswitch__moon">
+            <path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6 5.9 5.9 0 1 0 13.4 9.6Z"
+              fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
           </svg>
         </button>
-        {!isChat && <a class="ask-pill" href="/chat">
-          New chat
-          <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </a>}
+        <button id="nav-toggle" type="button" class="navtoggle"
+          aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
       </div>
     </div>
   </header>
 
   <main id="main" tabindex="-1"><slot /></main>
 
-  <nav class="tabbar" aria-label="Sections">
-    {TABS.map((t) => (
-      <a href={t.href} aria-current={path === t.href ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.d} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        {t.label}
-      </a>
-    ))}
-  </nav>
-
   {!bare && <footer class="site-foot">
     <div class="wrap">
-      <div class="site-foot__card">
-        <div class="cols">
-          <div>
-            <p class="site-foot__brand"><img src="/logo.svg?v=6" alt="" width="24" height="24" /> <span>sharp<b>AI</b></span></p>
-            <p>
-              Answers come from indexed FIRST Tech Challenge documentation, including
-              <a href="https://gm0.org" rel="noopener">Game Manual 0</a>
-              (<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>)
-              and the official <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a> (BSD 3-Clause).
-              No ads, no paid tier, no sponsorship.
-            </p>
-          </div>
-          <div>
-            <p><strong>Read in full:</strong> Game Manual 0, FTC Docs, FTC SDK {SDK_VERSION} reference and samples.</p>
-            <p><strong>Linked only:</strong> REV, Road Runner, CTRL ALT FTC, FTCLib.</p>
-            <p style="margin:0">{CORPUS_SECTIONS.toLocaleString()} sections · indexed {CORPUS_UPDATED} · <a href="/about">How it works</a></p>
-          </div>
+      <div class="cols">
+        <div>
+          <p style="margin-bottom:0.6em">
+            Sharp AI answers from indexed FIRST Tech Challenge documentation:
+            <a href="https://gm0.org" rel="noopener">Game Manual 0</a>, used under
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>,
+            and the official
+            <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>,
+            used under BSD 3-Clause.
+          </p>
+          <p style="margin:0;color:var(--ink-3)">
+            Because Game Manual 0 is licensed non-commercially, this site carries
+            no advertising, no paid tier and no sponsorship. It never will.
+          </p>
         </div>
-        <p class="disclaimer">
-          Unofficial and independent; not affiliated with or endorsed by <em>FIRST</em>.
-          Answers are generated by a language model and can be wrong. Check the linked
-          source, and the official Competition Manual for anything rules-related.
-        </p>
+        <div>
+          <p class="eyebrow" style="margin-bottom:0.7em">Indexed sources</p>
+          <p style="margin:0 0 0.8em">
+            <strong style="font-weight:500">Read in full</strong><br />
+            <a href="https://gm0.org" rel="noopener">Game Manual 0</a> · CC BY-NC 4.0<br />
+            <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a> · BSD 3-Clause
+          </p>
+          <p style="margin:0">
+            <strong style="font-weight:500">Indexed by link only</strong><br />
+            <span style="color:var(--ink-3)">
+              REV, Road Runner, CTRL ALT FTC, FTCLib — no open licence published,
+              so their text is never copied here.
+            </span><br />
+            <span style="color:var(--ink-3)">FTC SDK {SDK_VERSION} — API reference and sample OpModes</span>
+          </p>
+          <p style="margin:0.8em 0 0;color:var(--ink-3)">
+            {CORPUS_SECTIONS.toLocaleString()} sections · last indexed {CORPUS_UPDATED}
+          </p>
+        </div>
       </div>
+      <p class="disclaimer">
+        Sharp AI is an unofficial, independent project. It is not affiliated with
+        or endorsed by <em>FIRST</em>. Answers are generated by a language model
+        from retrieved documentation and <strong>can be wrong</strong> — always
+        verify against the linked source, and against the official Game Manual
+        for anything rules-related before you act on it.
+      </p>
     </div>
   </footer>}
-
   <script is:inline>
     (function () {
-      var input = document.getElementById('hsearch');
+      var root = document.documentElement;
+      var btn = document.getElementById('nav-toggle');
+      var nav = document.getElementById('site-nav');
+      if (!btn || !nav) return;
+      /* Everything the drawer covers. Marked inert while it is open so that
+         tabbing cannot walk out of the menu into the page behind it — which it
+         did: four presses of Tab landed on the hero buttons with the drawer
+         still over them. inert also hides that content from assistive tech,
+         which a visual overlay alone does not. */
+      var behind = function () {
+        return [document.getElementById('main'), document.querySelector('footer'),
+                document.querySelector('.hsearch'), document.querySelector('.wordmark'),
+                /* The skip link too: it targets #main, which is inert while the
+                   drawer is open, so following it would send focus nowhere. */
+                document.querySelector('.skip')]
+          .filter(Boolean);
+      };
+      var set = function (open) {
+        root.dataset.nav = open ? 'open' : 'closed';
+        btn.setAttribute('aria-expanded', String(open));
+        /* Hold the page still behind the drawer; a menu that scrolls the page
+           underneath it is the classic mobile-nav bug. */
+        document.body.style.overflow = open ? 'hidden' : '';
+        behind().forEach(function (el) {
+          if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+        });
+        if (open) { var first = nav.querySelector('a'); if (first) first.focus(); }
+        else if (document.activeElement === document.body) { btn.focus(); }
+      };
+      set(false);
+      btn.addEventListener('click', function () { set(root.dataset.nav !== 'open'); });
+      nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
       addEventListener('keydown', function (e) {
-        var el = document.activeElement;
-        var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-        if (e.key === '/' && !typing && input) { e.preventDefault(); input.focus(); }
-        if (e.key === 'Escape' && el === input) input.blur();
+        if (e.key === 'Escape') { set(false); btn.focus(); return; }
+        if (e.key !== 'Tab' || root.dataset.nav !== 'open') return;
+        /* Wrap Tab inside the drawer and the bar. inert on the content behind
+           marks it correctly for assistive tech but Chromium still let Tab
+           reach the skip link, and following that lands focus in an inert
+           #main — nowhere. This is deterministic. */
+        var stops = [].slice.call(nav.querySelectorAll('a')).concat([
+          document.getElementById('theme-toggle'), btn]).filter(Boolean);
+        if (!stops.length) return;
+        var i = stops.indexOf(document.activeElement);
+        var next = e.shiftKey
+          ? (i <= 0 ? stops.length - 1 : i - 1)
+          : (i === -1 || i === stops.length - 1 ? 0 : i + 1);
+        e.preventDefault();
+        stops[next].focus();
       });
-      var btn = document.getElementById('theme-toggle');
-      if (btn) btn.addEventListener('click', function () {
-        var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        var swap = function () {
-          document.documentElement.dataset.theme = next;
-          try { localStorage.setItem('theme', next); } catch (e) {}
-          /* The CAD viewer draws with WebGL and is told rather than left dark. */
-          window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
-        };
-        if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
-        else swap();
-      });
+      /* Rotating to landscape can cross the breakpoint with the drawer open,
+         which would leave the body locked and the desktop nav already showing. */
+      addEventListener('resize', function () { if (innerWidth > 1088) set(false); });
     })();
+    document.getElementById('theme-toggle')?.addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      /* The CAD viewer draws with WebGL and cannot read a CSS variable, so it
+         is told rather than left looking like the one dark hole in a light page. */
+      window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
+    });
   </script>
 </body>
 </html>

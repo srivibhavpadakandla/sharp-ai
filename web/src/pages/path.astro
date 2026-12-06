@@ -8,15 +8,30 @@ export const prerender = true;
   description="Draw a Pedro Pathing route on the field, watch it run, and take the Java with you."
   bare={true}
 >
-  <section class="wrap page-head page-head--lime plan-head">
-    <p class="eyebrow rise d1">Path planner</p>
-    <h1 class="rise d2">Draw the route. Take the Java.</h1>
-    <p class="rise d3">
-      Pedro Pathing coordinates: x runs right, y runs up the field, heading 0 faces +x and
-      turns counter-clockwise. Each square is a 24&Prime; tile.
-    </p>
-  </section>
-  <section class="wrap plan rise d4">
+  <section class="plan">
+    <header class="plan__bar">
+      <h1 class="plan__tag">Draw the route. Take the Java.</h1>
+      <details class="plan__help">
+        <summary>How this works</summary>
+        <div>
+          <p>
+            Drag the waypoints, or click anywhere on the field to add one. Arrow keys
+            nudge the selection, shift for 5&Prime;, delete removes it, space plays and
+            {'\u2318'}Z steps back.
+          </p>
+          <p>
+            x runs right, y runs up the field, heading 0 faces +x and turns
+            counter-clockwise &mdash; Pedro&rsquo;s convention, not the SDK&rsquo;s.
+            Squares are 24&Prime; tiles.
+          </p>
+          <p>
+            The clock is an estimate from distance and your speed limit alone. It does
+            not know your motors, your weight or how much traction you have, so a real
+            robot will be slower.
+          </p>
+        </div>
+      </details>
+    </header>
     <PathSim client:load />
   </section>
 </Base>

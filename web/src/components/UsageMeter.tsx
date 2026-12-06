@@ -16,28 +16,16 @@ interface Usage {
  * their own bar still looks healthy, so the pool appears once it is the
  * tighter of the two.
  */
-const LOW_LEFT = 5;
-const RETRY_MS = 4000;
-const TIMEOUT_MS = 6000;
-
-export default function UsageMeter({ refreshKey = 0, onRemaining }: { refreshKey?: number; onRemaining?: (left: number) => void }) {
+export default function UsageMeter({ refreshKey = 0 }: { refreshKey?: number }) {
   const [u, setU] = useState<Usage | null>(null);
 
   useEffect(() => {
     let alive = true;
-    let retry: number | undefined;
-    // One retry: a single slow response used to hide the meter for the whole
-    // visit, which read as "the limit disappeared".
-    const load = (attempt: number) => fetch(`${API_BASE}/api/usage`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    fetch(`${API_BASE}/api/usage`, { signal: AbortSignal.timeout(6000) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!alive) return;
-        if (d?.you) { setU(d); onRemaining?.(Math.min(d.you.remaining, d.pool?.remaining ?? Infinity)); }
-        else if (attempt === 0) retry = window.setTimeout(() => load(1), RETRY_MS);
-      })
-      .catch(() => { if (alive && attempt === 0) retry = window.setTimeout(() => load(1), RETRY_MS); });
-    load(0);
-    return () => { alive = false; window.clearTimeout(retry); };
+      .then((d) => { if (alive && d?.you) setU(d); })
+      .catch(() => { /* the meter is not worth an error state */ });
+    return () => { alive = false; };
   }, [refreshKey]);
 
   if (!u) return null;
@@ -46,7 +34,7 @@ export default function UsageMeter({ refreshKey = 0, onRemaining }: { refreshKey
   const poolPct = Math.min(100, Math.round((u.pool.used / Math.max(1, u.pool.ceiling)) * 100));
   // The pool only matters to a reader once it is the binding constraint.
   const poolTighter = u.pool.remaining <= u.you.remaining;
-  const level = u.you.remaining <= 0 ? 'is-out' : u.you.remaining <= LOW_LEFT ? 'is-low' : '';
+  const level = pct >= 90 ? 'is-out' : pct >= 70 ? 'is-low' : '';
 
   return (
     <div className={`usage ${level}`}>

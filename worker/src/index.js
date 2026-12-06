@@ -226,13 +226,29 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   }
   const privateContext = Boolean(learning || page || specs || isFollowUp);
   const plan = tutorPlan(question, history, learning, specs);
-  const retrievalEnv = privateContext ? {...env, PRIVATE_QUERY: true} : env;
+  // EMBED_MEMO is request-scoped: the agentic pass re-searches the original
+  // question, and its embedding is already known. Nothing outlives the request.
+  const retrievalEnv = {...env, ...(privateContext ? {PRIVATE_QUERY: true} : {}), EMBED_MEMO: new Map()};
   const query = learning ? learningQuery(question, page, learning, history) : retrievalQuery(question, page);
   const log = (entry) => privateContext ? Promise.resolve() : logQuery(env, entry);
   const isCode = isCodeRequest(question);
   // The lesson panel asks for a conversation; the public site asks for a
   // citable answer page. Same retrieval, different voice.
   const chat = body.chat === true;
+  const maxChars = Number(env.MAX_QUESTION_CHARS || MAX_QUESTION_CHARS);
+  // Keyed on the same subject retrieval used, so a deictic question cannot
+  // serve one lesson's answer to another.
+  const cacheSubject = 'learning-v1: ' + (chat ? 'chat: ' : '') + retrievalQuery(question, page);
+
+  // The answer-cache read and the anonymous rate-limit read do not depend on
+  // the human check, so they run while it does. Both are reads only: nothing
+  // is counted or served until verification and the limit have passed. Private
+  // context never touches the cache, and an empty or over-long question starts
+  // nothing, so junk still costs no KV round-trips.
+  const sane = question && question.length <= maxChars;
+  const early = (p) => { p.catch(() => {}); return p; };   // awaited later, or dropped on an early return
+  const earlyCache = sane && !privateContext ? early(readCache(env, cacheSubject)) : null;
+  const earlyRate = sane && !body.idToken ? early(checkRateLimit(env, request, null)) : null;
 
   // --- 1. Who is asking -----------------------------------------------------
   let identity = null;
@@ -251,7 +267,6 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   }
 
   // --- 3. Length (checked before the KV round-trips so junk costs nothing) ---
-  const maxChars = Number(env.MAX_QUESTION_CHARS || MAX_QUESTION_CHARS);
   if (!question) return json({ error: 'empty-question' }, { status: 400 }, cors);
   if (question.length > maxChars) {
     return json({ error: 'question-too-long', maxChars }, { status: 413 }, cors);
@@ -266,7 +281,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   }
 
   // --- 2. Rate limit --------------------------------------------------------
-  const rl = await checkRateLimit(env, request, identity);
+  const rl = await (earlyRate ?? checkRateLimit(env, request, identity));
   if (!rl.ok) {
     return json(
       { error: 'rate-limited', scope: rl.scope, limit: rl.limit },
@@ -278,10 +293,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   // --- 4. Cache -------------------------------------------------------------
   const { norm } = await cacheKeyFor(env, question);
   const questionHash = await sha256hex(norm);
-  // Keyed on the same subject retrieval used, so a deictic question cannot
-  // serve one lesson's answer to another.
-  const cacheSubject = 'learning-v1: ' + (chat ? 'chat: ' : '') + retrievalQuery(question, page);
-  const cached = privateContext ? null : await readCache(env, cacheSubject);
+  const cached = privateContext ? null : await (earlyCache ?? readCache(env, cacheSubject));
   if (cached) {
     ctx.waitUntil(log({
       question, questionHash, cacheHit: true, llmCalled: false,
@@ -315,7 +327,9 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   // document can carry. Fetched in parallel with retrieval so it costs no time.
   const intent = intentOf(question);
   const teamNo = teamNumberIn(question);
-  const [{ chunks, gate, stats }, teamData, pageChunks] = await Promise.all([
+  // The two pacing reads for the agentic decision below are independent of
+  // retrieval, so they ride along with it instead of costing a round-trip after.
+  const [{ chunks, gate, stats }, teamData, pageChunks, throttled, spent] = await Promise.all([
     retrieve(retrievalEnv, query),
     teamNo ? lookupTeam(teamNo, Number(env.FTC_SEASON || 2025)) : Promise.resolve(null),
     // Loaded, not searched for. We know which page the student is on, so its
@@ -323,6 +337,8 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
     // well enough to be retrieved. Without this, "help me with question 3"
     // finds lessons about the topic and not the exercise being asked about.
     chat && page?.url ? chunksForUrl(env, page.url) : Promise.resolve([]),
+    env.RATE.get('upstream:cooloff').catch(() => null),
+    callsThisMinute(env),
   ]);
   const liveBlock = teamData ? describeTeam(teamData) : null;
 
@@ -397,10 +413,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   // Two ways to decide we cannot afford it: the model just refused us, or we
   // have already spent most of this minute's allowance. The second is the one
   // that prevents the refusal instead of reacting to it.
-  const [throttled, spent] = await Promise.all([
-    env.RATE.get('upstream:cooloff').catch(() => null),
-    callsThisMinute(env),
-  ]);
+  // (throttled and spent were read alongside retrieval above.)
   const budgetLeft = Number(env.LLM_CALLS_PER_MIN || 8) - spent;
   const canAfford = budgetLeft >= 3;          // plan + rerank + the answer
   if (throttled || !canAfford) agent.yielded = true;
@@ -500,6 +513,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
     let beyond = '';
     let citeChecked = 0;
     let citeWeak = 0;
+    let tokensSpent = null;
     const splitter = createAnswerSplitter();
     const beyondFilter = createBeyondSanitizer();
 
@@ -549,14 +563,9 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       }
       await emit(splitter.end(), true);
 
-      // Awaited, NOT ctx.waitUntil: this runs inside the pump, which is itself
-      // already a waitUntil task running after the handler returned. Registering
-      // a new one there throws, and the pump's catch swallowed it — which also
-      // skipped the answer save below. recordTokens never throws on its own.
-      const spent = readUsage(usageMeta);
-      if (spent) {
-        await recordTokens(env, isCode ? 'code' : isError ? 'error' : 'answer', spent);
-      }
+      // Token accounting is recorded in `finally`, after `done`, so the D1
+      // write no longer delays the citecheck, evidence and done events.
+      tokensSpent = readUsage(usageMeta);
 
       // A generation that produced essentially nothing is a failure, not an
       // answer. Falling through would show an empty page and cache it.
@@ -616,6 +625,9 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
         slug, chars: grounded.length, beyondChars: beyond.length,
         validated: validation ? validation.ok : null,
       })));
+      // The reader has everything; end its stream before the log write.
+      // (finally closes again, which is a harmless no-op.)
+      await writer.close().catch(() => {});
 
       await log({
         question, questionHash, cacheHit: false, llmCalled: true,
@@ -648,6 +660,13 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       await writer.write(encoder.encode(sse('done', { slug: null })));
     } finally {
       await writer.close().catch(() => {});
+      // Awaited, NOT ctx.waitUntil: this runs inside the pump, which is itself
+      // already a waitUntil task running after the handler returned. Registering
+      // a new one there throws. recordTokens never throws on its own. Runs on
+      // every path that got usage back, after the reader's stream is closed.
+      if (tokensSpent) {
+        await recordTokens(env, isCode ? 'code' : isError ? 'error' : 'answer', tokensSpent);
+      }
     }
   })();
 

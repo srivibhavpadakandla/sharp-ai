@@ -3,228 +3,118 @@ import { CORPUS_SECTIONS, CORPUS_UPDATED, SDK_VERSION, MANUAL_VERSION } from '..
 import corpus from '../../../worker/src/lib/corpus-info.json';
 import Base from '../layouts/Base.astro';
 export const prerender = true;
-
-const STATS = [
-  { n: CORPUS_SECTIONS.toLocaleString(), label: 'indexed sections' },
-  { n: String(corpus.sources.length), label: 'sources' },
-  { n: MANUAL_VERSION, label: 'Competition Manual' },
-  { n: SDK_VERSION, label: 'FTC SDK' },
-];
-
-const USE_LABEL = { full: 'Cited excerpts', summarize: 'Summaries', link: 'Titles & links' } as const;
 ---
 <Base
   title="About Sharp AI"
   description="How Sharp AI indexes FIRST Tech Challenge documentation, what it will and will not answer, and why it carries no advertising."
 >
-  <div class="wrap"><header class="page-head page-head--cream">
-    <p class="eyebrow rise d1">About</p>
-    <h1 class="rise d2">Where the answers <span class="grad-text">come from.</span></h1>
-    <p class="rise d3">
-      Sharp AI searches FTC documentation, then writes up what it found. The retrieved sections sit
-      beside every answer so you can check its support. A source link is not proof that a generated
-      claim is correct.
-    </p>
-  </header></div>
+  <section class="wrap ab">
+    <p class="eyebrow">About</p>
+    <h1>Where the answers come from.</h1>
 
-  <section class="wrap" aria-label="Index at a glance">
-    <ul class="stats" role="list">
-      {STATS.map((s, i) => (
-        <li class={`glass stat rise d${i + 3}`}>
-          <span class="stat__n">{s.n}</span>
-          <span class="stat__label">{s.label}</span>
-        </li>
-      ))}
-    </ul>
-    <p class="stats__note">Refreshed {CORPUS_UPDATED}. Split by heading, so a citation lands on the section it came from.</p>
-  </section>
+    <div class="ab__body prose">
+      <p class="serif-lede">
+        Sharp AI searches FTC documentation and then writes up what it found.
+        Retrieved sections appear beside the answer so you can inspect its support.
+        It can also offer general engineering reasoning, which is shown separately
+        as uncited and unverified. A source link or wording match is not proof
+        that a generated claim is correct.
+      </p>
 
-  <section class="wrap block" aria-labelledby="access-h">
-    <header class="head">
-      <p class="eyebrow">Licensing</p>
-      <h2 id="access-h">Three levels of access.</h2>
-      <p>A source’s licence decides how its text is used. The rule is enforced on the server when the prompt is built, not in this page.</p>
-    </header>
-    <ol class="tiers" role="list">
-      <li class="glass tier">
-        <span class="tier__tag tier__tag--full">Quoted</span>
-        <h3>Read in full, quoted with a citation.</h3>
-        <p>Game Manual 0, FTC Docs and the SDK reference publish open licences.</p>
-      </li>
-      <li class="glass tier">
-        <span class="tier__tag tier__tag--sum">Summarised</span>
-        <h3>Explained in our words, never quoted.</h3>
-        <p>The <em>FIRST</em> Competition Manual and Pedro Pathing docs. You get the substance plus a link; their text is never stored on an answer page.</p>
-      </li>
-      <li class="glass tier">
-        <span class="tier__tag">Linked</span>
-        <h3>Title and link only.</h3>
-        <p>REV, Chief Delphi, Road Runner, CTRL ALT FTC and FTCLib publish no licence, which means all rights reserved. Only the page title, its place in the docs and the URL are stored — you get the page named and linked, not a paraphrase.</p>
-      </li>
-    </ol>
-  </section>
+      <h2>What is indexed</h2>
+      <p>
+        {CORPUS_SECTIONS.toLocaleString()} sections across {corpus.sources.length} sources, refreshed {CORPUS_UPDATED}. The big ones are the official
+        <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>,
+        <a href="https://docs.revrobotics.com" rel="noopener">REV</a>,
+        <a href="https://gm0.org" rel="noopener">Game Manual 0</a>, the FTC SDK
+        javadocs and sample OpModes, <a href="https://www.chiefdelphi.com" rel="noopener">Chief
+        Delphi</a>, <a href="https://pedropathing.com" rel="noopener">Pedro Pathing</a>,
+        Road Runner, <a href="https://www.ctrlaltftc.com" rel="noopener">CTRL ALT FTC</a>
+        and <a href="https://docs.ftclib.org" rel="noopener">FTCLib</a>. Everything is split
+        by heading section, so a citation lands on the part of the page it came from
+        rather than the top of it.
+      </p>
 
-  <section class="wrap block" aria-labelledby="cov-h">
-    <div class="split">
-      <header class="head">
-        <p class="eyebrow">Coverage</p>
-        <h2 id="cov-h">What is indexed.</h2>
-        <p>
-          The big ones are <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>,
-          <a href="https://docs.revrobotics.com" rel="noopener">REV</a>,
-          <a href="https://gm0.org" rel="noopener">Game Manual 0</a>, the SDK javadocs and sample OpModes,
-          <a href="https://www.chiefdelphi.com" rel="noopener">Chief Delphi</a>,
-          <a href="https://pedropathing.com" rel="noopener">Pedro Pathing</a>, Road Runner,
-          <a href="https://www.ctrlaltftc.com" rel="noopener">CTRL ALT FTC</a> and
-          <a href="https://docs.ftclib.org" rel="noopener">FTCLib</a>.
-        </p>
-        <p class="aside"><strong>Not indexed:</strong> LearnRoadRunner, which documents Road Runner 0.5 and would give confidently wrong answers on current versions.</p>
-        <a class="btn" href="/sources">Search the source notebook</a>
-      </header>
-      <div class="glass table">
-        <table>
-          <thead><tr><th scope="col">Source</th><th scope="col" class="num">Sections</th><th scope="col">Use</th></tr></thead>
-          <tbody>
-            {corpus.sources.map((source) => (
-              <tr>
-                <td><a href={source.homepage} rel="noopener">{source.name}</a></td>
-                <td class="num">{source.sections.toLocaleString()}</td>
-                <td class="use">{USE_LABEL[source.mode as keyof typeof USE_LABEL] ?? 'Titles & links'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+      <h2>Three levels of access</h2>
+      <p>
+        What a source lets us do with its text decides how it gets used, and the
+        rule is applied on the server when the prompt is assembled, not in the
+        page you are reading.
+      </p>
+      <p>
+        Game Manual 0, the FTC Docs and the SDK reference publish open licences,
+        so they are read in full and quoted with a citation.
+      </p>
+      <p>
+        The <em>FIRST</em> Competition Manual and the Pedro Pathing docs are
+        summarised but never quoted. You get the substance in Sharp AI’s own
+        words plus a link, and their text is never stored on an answer page.
+      </p>
+      <p>
+        REV, Chief Delphi, Road Runner, CTRL ALT FTC and FTCLib publish no
+        licence, which means all rights reserved. Only the page title, its place
+        in the docs and the URL are stored. Ask about Road Runner tuning and you
+        get the page named and linked, rather than a paraphrase of something we
+        have no right to reproduce or a guess improvised from a nearby page.
+      </p>
 
-  <section class="wrap block" aria-labelledby="trust-h">
-    <header class="head">
-      <p class="eyebrow">Trust</p>
-      <h2 id="trust-h">The short version.</h2>
-    </header>
-    <div class="facts">
-      <article class="glass fact fact--wide">
-        <h3>Verify everything that matters.</h3>
-        <p>
-          Answers are model-written from retrieved text and can be wrong. Check the source shown beside
-          each one. For rules, the official Competition Manual ({MANUAL_VERSION}) is the only authority, and
-          Team Q&amp;A rulings at <a href="https://ftc.game" rel="noopener">ftc.game</a> stay authoritative —
-          check both before relying on an interpretation.
-        </p>
-      </article>
-      <article class="glass fact">
-        <h3>When the index has a gap.</h3>
-        <p>
-          If support is missing, the reply may add general reasoning, labelled separately. It is not
-          evidence from the sources and is not saved. If the model is unavailable you may get the
-          documentation sections without a written answer.
-        </p>
-      </article>
-      <article class="glass fact">
-        <h3>Your conversations.</h3>
-        <p>
-          Saved in this browser only — no account, no public share page. Saved chats keep the grounded
-          answer and its sources, not the general reasoning. Export one as Markdown, or remove it from History.
-        </p>
-      </article>
-      <article class="glass fact">
-        <h3>Why there are no ads.</h3>
-        <p>
-          Game Manual 0 is published under
-          <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>.
-          Non-commercial means non-commercial: no advertising, paid tier or sponsorship, for as long as this
-          site uses that corpus.
-        </p>
-      </article>
+      <h2>What is deliberately not indexed</h2>
+      <p>
+        LearnRoadRunner is excluded: it documents Road Runner 0.5 and would
+        produce confidently wrong answers for teams on current versions.
+      </p>
+      <p>
+        The indexed BIOBUZZ Competition Manual ({MANUAL_VERSION}) and FTC SDK {SDK_VERSION} are indexed.
+        Official Team Q&amp;A rulings remain authoritative and are linked separately at
+        <a href="https://ftc.game" rel="noopener">ftc.game</a>. Check both before relying on a rule interpretation.
+      </p>
+      <p><a href="/sources">Search and inspect the source notebook ↗</a></p>
+      <h2>Source coverage</h2>
+      <div class="ab__coverage"><table><thead><tr><th>Source</th><th>Sections</th><th>Use</th></tr></thead><tbody>
+        {corpus.sources.map((source) => <tr><td><a href={source.homepage} rel="noopener">{source.name}</a></td><td>{source.sections}</td><td>{source.mode === 'full' ? 'Cited excerpts' : source.mode === 'summarize' ? 'Summaries' : 'Titles & links'}</td></tr>)}
+      </tbody></table></div>
+      <h2>Your conversations</h2>
+      <p>Conversation history is saved on this browser, with no account or public share page.
+        Saved chats retain the grounded answer and its sources. The separate general reasoning section is not saved.
+        Export a conversation as Markdown to keep a copy, or remove it from History.</p>
+
+      <h2>Why there are no ads</h2>
+      <p>
+        Game Manual 0 is published under
+        <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>.
+        Non-commercial means non-commercial. This site will never carry
+        advertising, a paid tier or a sponsorship, for as long as it uses that
+        corpus.
+      </p>
+
+      <h2>When the index has a gap</h2>
+      <p>
+        Retrieval scores help decide whether the index covers a question. When
+        support is missing, the reply can include separately labeled general
+        reasoning. That reasoning is not evidence from the indexed sources and
+        is not retained in saved chats. Quota or model failures can return
+        documentation sections without a generated answer.
+      </p>
+
+      <h2>Verify everything that matters</h2>
+      <p>
+        Answers are model-written from retrieved text and can be wrong. The
+        source section is shown beside every answer so you can check it in one
+        glance. For anything rules-related, the official Game Manual is the only
+        authority.
+      </p>
     </div>
   </section>
 </Base>
 
 <style>
-  /* .section/.page-head reset padding-inline, so they cannot share an element with .wrap. */
-  .block { padding-block: clamp(2rem, 5vw, 4rem); }
-  .page-head h1 { max-width: 16ch; }
-
-  /* --- stats -------------------------------------------------------------- */
-  .stats {
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem;
-  }
-  .stat { display: flex; flex-direction: column; gap: .3rem; padding: 1.3rem 1.4rem; border-radius: var(--r-lg); }
-  .stat__n {
-    font-family: var(--type-display);
-    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
-    font-weight: 700; line-height: 1.05; letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .stat__label { font-size: .86rem; color: var(--ink-3); font-weight: 540; }
-  .stats__note { margin: 1rem 0 0; font-size: .86rem; color: var(--ink-3); }
-
-  /* --- heads -------------------------------------------------------------- */
-  .head { max-width: 44rem; margin-bottom: clamp(1.4rem, 3vw, 2rem); }
-  .head h2 { margin-top: .7rem; }
-  .head p:not(.eyebrow) { margin: .9rem 0 0; color: var(--ink-2); }
-  .head .btn { margin-top: 1.5rem; }
-  .aside { font-size: .92rem; }
-  .aside strong { color: var(--ink); font-weight: 620; }
-
-  .head a:not(.btn), .fact a {
-    color: var(--accent);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-    text-underline-offset: 3px;
-  }
-  .head a:not(.btn):hover, .fact a:hover { text-decoration-color: currentColor; }
-
-  /* --- access tiers ------------------------------------------------------- */
-  .tiers {
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem;
-  }
-  .tier { display: flex; flex-direction: column; padding: 1.5rem; border-radius: var(--r-xl); }
-  .tier h3 { margin-top: 1.1rem; font-size: 1.15rem; }
-  .tier p { margin: .6rem 0 0; font-size: .92rem; color: var(--ink-2); }
-  .tier__tag {
-    align-self: flex-start;
-    padding: .3rem .75rem; border-radius: var(--r-pill);
-    font-size: .74rem; font-weight: 650; letter-spacing: .02em;
-    color: var(--ink-2);
-    box-shadow: inset 0 0 0 1px var(--rule-strong);
-  }
-  .tier__tag--full { color: var(--accent); background: var(--accent-wash); box-shadow: none; }
-  .tier__tag--sum { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 12%, transparent); box-shadow: none; }
-  [data-theme="light"] .tier__tag--sum { color: #0f6f8f; }
-
-  /* --- coverage ----------------------------------------------------------- */
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
-  .table { border-radius: var(--r-xl); padding: .5rem 1.25rem; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  th, td { text-align: left; padding: .8rem .4rem; border-bottom: 1px solid var(--rule); }
-  tbody tr:last-child td { border-bottom: 0; }
-  th { font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-  .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .use { color: var(--ink-3); white-space: nowrap; }
-  td a { color: var(--ink); font-weight: 560; }
-  td a:hover { color: var(--accent); }
-
-  /* --- trust facts -------------------------------------------------------- */
-  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-  .fact { padding: 1.5rem; border-radius: var(--r-xl); }
-  .fact--wide { grid-column: 1 / -1; }
-  .fact--wide p { max-width: 52rem; }
-  .fact h3 { font-size: 1.15rem; }
-  .fact p { margin: .6rem 0 0; font-size: .94rem; color: var(--ink-2); }
-
-  @media (max-width: 62rem) {
-    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tiers, .facts { grid-template-columns: minmax(0, 1fr); }
-    .split { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media (max-width: 46rem) {
-    .stat, .tier, .fact { padding: 1.15rem 1.2rem; border-radius: var(--r-lg); }
-    .table { padding: .25rem .9rem; border-radius: var(--r-lg); }
-    .use { white-space: normal; }
-  }
+  .ab { padding: clamp(3rem, 7vw, 5.5rem) 0 2rem; max-width: 52rem; }
+  .ab h1 { margin: 0.8rem 0 1.8rem; max-width: 14ch; }
+  .ab__body { max-width: 40rem; }
+  .ab__body .serif-lede { margin-bottom: 2rem; }
+  .ab__coverage { overflow-x: auto; }
+  .ab__coverage table { width: 100%; font-size: .8rem; border-collapse: collapse; }
+  .ab__coverage th, .ab__coverage td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--rule); }
+  .ab__body a { color: var(--accent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+  .ab__body a:hover { border-bottom-color: var(--accent); }
 </style>

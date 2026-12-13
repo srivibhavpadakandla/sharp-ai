@@ -147,3 +147,42 @@ Path planner field backdrops
     the wrong place is worse than one that draws none. A team that wants a
     specific season's field supplies its own image, which is read in the browser
     and never uploaded.
+
+
+---
+
+Documentation quoted in answers
+
+    Answers quote short passages and code from the sources below, each with a
+    link to its page. Their text stays under its own licence:
+
+  * Game Manual 0 — https://gm0.org — CC BY-NC 4.0
+    https://creativecommons.org/licenses/by-nc/4.0/
+  * FIRST Tech Challenge Docs — Copyright (c) 2022 FIRST Tech Challenge — BSD 3-Clause
+    https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/LICENSE
+  * FTC SDK — Copyright (c) 2014-2024 FIRST — BSD 3-Clause
+    https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/LICENSE
+  * Road Runner — Copyright (c) 2018 ACME Robotics — MIT
+    https://github.com/acmerobotics/road-runner/blob/master/LICENSE
+  * Road Runner Quickstart — Copyright (c) 2014-2022 FIRST — BSD 3-Clause Clear
+    https://github.com/acmerobotics/road-runner-quickstart/blob/master/LICENSE
+  * FTC SDK — Copyright (c) 2014-2022 FIRST — BSD 3-Clause Clear
+    https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/LICENSE
+  * Pedro Pathing — Copyright (c) 2026 Pedro Pathing — BSD 3-Clause
+    https://github.com/Pedro-Pathing/PedroPathing/blob/main/LICENSE
+  * Pedro Pathing Quickstart — Copyright (c) 2014-2022 FIRST — BSD 3-Clause Clear
+    https://github.com/Pedro-Pathing/Quickstart/blob/master/LICENSE
+  * SolversLib — Copyright 2026 Seattle Solvers, Copyright (c) 2009-2026 FIRST — BSD 3-Clause
+    https://github.com/FTC-23511/SolversLib/blob/master/23511-LICENSE
+  * FTC Dashboard — Copyright (c) ACME Robotics — MIT
+    https://github.com/acmerobotics/ftc-dashboard/blob/master/LICENSE
+  * FTC Cookbook — Copyright 2024 Cookbook Contributors — MIT
+    https://github.com/dr-hextanium/cookbook/blob/main/LICENSE
+  * Control Lab — Copyright (c) 2026 Eric Stoicescu — MIT
+    https://github.com/stoicescueric/control-lab/blob/main/LICENSE
+  * WPILib Documentation — https://docs.wpilib.org — FIRST and WPILib contributors — CC BY 4.0
+    https://creativecommons.org/licenses/by/4.0/
+  * AdvantageScope — Copyright (c) 2021-2026 Littleton Robotics — BSD 3-Clause
+    https://github.com/Mechanical-Advantage/AdvantageScope/blob/main/LICENSE
+  * VisionBench — Copyright (c) 2020 Sebastian Erives — MIT
+    https://github.com/deltacv/VisionBench/blob/main/LICENSE

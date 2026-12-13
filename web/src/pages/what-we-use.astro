@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import Sweep from '../components/Sweep.tsx';
+import corpus from '../../../worker/src/lib/corpus-info.json';
+import { CORPUS_SECTIONS, CORPUS_UPDATED, MANUAL_VERSION, SDK_VERSION } from '../lib/config';
+import { STACK } from '../lib/stack';
+export const prerender = true;
+
+const ACCESS = [
+  { mode: 'full', title: 'Read in full, and quoted', body: 'These publish an open licence. Answers can quote them, code included, with a link to the exact section.' },
+  { mode: 'summarize', title: 'Read in full, never quoted', body: 'These can be read by anyone but carry no open licence. Answers put them in our own words and link to the page.' },
+  { mode: 'link', title: 'Linked only', body: 'These publish no licence, so their text is not copied. We keep page titles and links, and point you to the right page.' },
+].map((group) => ({ ...group, sources: corpus.sources.filter((s) => s.mode === group.mode).sort((a, b) => b.sections - a.sections) }));
+---
+<Base
+  title="What we use — Sharp AI"
+  description={`Every documentation source Sharp AI searches, with its licence, and every tool the site is built with.`}
+>
+  <header class="wrap page-head use__head">
+    <h1><Sweep text="Everything" em="we use." /></h1>
+    <p>{corpus.sources.length} documentation sources, {CORPUS_SECTIONS.toLocaleString('en-US')} sections between them, and the tools that turn them into an answer.</p>
+    <nav aria-label="On this page"><a href="#sources">The sources</a><a href="#tools">The tools</a></nav>
+  </header>
+
+  <section class="wrap use" id="sources" aria-labelledby="sources-h">
+    <h2 id="sources-h">The sources</h2>
+    <p class="use__note">Indexed {CORPUS_UPDATED}, with FTC SDK {SDK_VERSION} and Competition Manual {MANUAL_VERSION}. You can also <a href="/sources">search them directly</a>.</p>
+    {ACCESS.map((group) => (
+      <div class="use__group">
+        <div><h3>{group.title}</h3><p>{group.body}</p></div>
+        <ul>
+          {group.sources.map((s) => (
+            <li>
+              <a href={s.homepage} rel="noopener">{s.name}</a>
+              {group.mode === 'full' && <a class="use__licence" href={s.licenseUrl} rel="license noopener">{s.license}</a>}
+              <span>{s.sections.toLocaleString('en-US')} sections</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <p class="use__note">Left out on purpose: anything written for Road Runner 0.5, whose API is gone, and private or login-only pages.</p>
+  </section>
+
+  <section class="wrap use" id="tools" aria-labelledby="tools-h">
+    <h2 id="tools-h">The tools</h2>
+    {STACK.map((group) => (
+      <div class="use__group">
+        <h3>{group.title}</h3>
+        <dl>{group.tools.map((t) => <div><dt><a href={t.url} rel="noopener">{t.name}</a></dt><dd>{t.does}</dd></div>)}</dl>
+      </div>
+    ))}
+  </section>
+</Base>
+
+<style>
+  .use__head { padding-bottom: clamp(2rem, 4vw, 3.5rem); }
+  .use__head p { max-width: 36rem; color: var(--ink-2); font-size: 1.12rem; }
+  .use__head nav { display: flex; gap: 1.6rem; margin-top: 1.6rem; }
+  .use { padding-bottom: clamp(3rem, 6vw, 5rem); scroll-margin-top: 6rem; }
+  .use h2 { font-size: clamp(2rem, 3.6vw, 3rem); }
+  .use__note { max-width: 40rem; margin: 0.9rem 0 0; color: var(--ink-2); }
+  .use__group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 1.4rem clamp(2rem, 5vw, 5rem); margin-top: clamp(2rem, 4vw, 3rem); padding-top: 1.6rem; border-top: 1px solid var(--rule-strong); }
+  .use__group h3 { font-size: 1.35rem; text-wrap: balance; }
+  .use__group > div > p { max-width: 24rem; margin: 0.7rem 0 0; color: var(--ink-2); font-size: 0.95rem; line-height: 1.55; }
+  .use ul, .use dl { margin: 0; padding: 0; list-style: none; }
+  .use li { display: grid; grid-template-columns: minmax(0, 1fr) auto 7.5rem; align-items: baseline; gap: 1.2rem; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .use li > span { color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+  .use li > :last-child { grid-column: 3; }
+  .use dl > div { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 0.2rem 1.6rem; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .use dd { margin: 0; color: var(--ink-2); }
+  .use li:first-child, .use dl > div:first-child { padding-top: 0.2rem; }
+  .use li:last-child, .use dl > div:last-child { border-bottom: 0; }
+  .use a { color: var(--ink); transition: color 0.2s; }
+  .use a:hover, .use__head nav a:hover { color: var(--accent); }
+  .use .use__licence { color: var(--ink-2); font-size: 0.85rem; }
+  .use__note a, .use__head nav a { color: var(--accent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+  @media (max-width: 52rem) { .use__group { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 34rem) {
+    .use li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 1rem; }
+    .use li > :last-child { grid-column: 2; grid-row: 1; }
+    .use .use__licence { grid-column: 1 / -1; }
+    .use dl > div { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

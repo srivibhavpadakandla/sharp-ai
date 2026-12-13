@@ -20,6 +20,27 @@
 // confident first place still matter.
 export const RRF_K = 20;
 
+/**
+ * Background reading: sound material that is written for FRC or by one author,
+ * or covers theory rather than FTC practice. Added beside Game Manual 0 and the
+ * FTC Docs it pushed their pages off basic questions ("where should I mount my
+ * odometry pods"), so it counts for a little less. A clear best match still
+ * leads, and a question that names one of these still finds it.
+ */
+const BACKGROUND = {
+  'control-lab': /control ?lab/i,
+  wpilib: /wpi ?lib|\bfrc\b/i,
+  advantagescope: /advantage ?scope/i,
+  visionbench: /vision ?bench|eocv/i,
+  frcdesign: /frc ?design|\bfrc\b/i,
+  frczero: /frc ?zero|\bfrc\b/i,
+};
+const BACKGROUND_WEIGHT = 0.6;
+const sourceWeight = (chunkId, question) => {
+  const named = BACKGROUND[chunkId.split(':')[0]];
+  return !named || named.test(question) ? 1 : BACKGROUND_WEIGHT;
+};
+
 export const DEFAULT_THRESHOLDS = {
   // A confident semantic match is sufficient on its own.
   minCosine: 0.60,
@@ -40,13 +61,13 @@ export const DEFAULT_THRESHOLDS = {
  * @param {Array<{results: Array<{chunkId: string}>, weight?: number}>} rankings
  * @returns {Map<string, {chunkId: string, rrf: number, ranks: Record<string, number>}>}
  */
-export function reciprocalRankFusion(rankings) {
+export function reciprocalRankFusion(rankings, question = '') {
   const merged = new Map();
   for (const { name, results, weight = 1 } of rankings) {
     results.forEach((r, i) => {
       const rank = i + 1;
       const entry = merged.get(r.chunkId) || { chunkId: r.chunkId, rrf: 0, ranks: {} };
-      entry.rrf += weight * (1 / (RRF_K + rank));
+      entry.rrf += weight * sourceWeight(r.chunkId, question) * (1 / (RRF_K + rank));
       entry.ranks[name] = rank;
       merged.set(r.chunkId, entry);
     });
@@ -55,14 +76,14 @@ export function reciprocalRankFusion(rankings) {
 }
 
 /**
- * @param {{keyword: Array, semantic: Array}} lists  each item: {chunkId, score}
+ * @param {{keyword: Array, semantic: Array, question?: string}} lists  each item: {chunkId, score}
  * @param {number} topK
  */
-export function fuse({ keyword = [], semantic = [] }, topK = 6) {
+export function fuse({ keyword = [], semantic = [], question = '' }, topK = 6) {
   const merged = reciprocalRankFusion([
     { name: 'keyword', results: keyword },
     { name: 'semantic', results: semantic },
-  ]);
+  ], question);
 
   const bm25By = new Map(keyword.map((r) => [r.chunkId, r.score]));
   const cosBy = new Map(semantic.map((r) => [r.chunkId, r.score]));

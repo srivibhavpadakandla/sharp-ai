@@ -1,19 +1,12 @@
-// NextFTC and SolversLib are indexed now, so questions about them must reach
-// retrieval instead of the fixed "not indexed" refusal.
+// Every indexed library has to count as FTC vocabulary, or a question about it
+// that retrieves weakly is treated as off topic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import { classify } from '../src/lib/topic.js';
 
-const src = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-const re = new RegExp(src.match(/const UNINDEXED_LIBRARY = \/(.+)\/i;/)[1], 'i');
-
-test('NextFTC and SolversLib questions are not refused as unindexed', () => {
-  for (const q of ['How do I set up a NextFTC OpMode?', 'next ftc commands', 'SolversLib command scheduler', 'solvers lib PIDF']) {
-    assert.equal(re.test(q), false, q);
+test('questions about indexed libraries and tools are on topic at any score', () => {
+  for (const q of ['next ftc commands', 'SolversLib command scheduler', 'solvers lib PIDF', 'how do I use MeepMeep',
+    'open a log in AdvantageScope', 'EOCV-Sim setup', 'PaperVision export', 'OctoQuad example']) {
+    assert.equal(classify(q, 0).kind, 'ftc', q);
   }
-});
-
-test('still-unindexed tools keep the deterministic refusal', () => {
-  assert.equal(re.test('how do I use MeepMeep'), true);
-  assert.equal(re.test('rr dashboard setup'), true);
 });

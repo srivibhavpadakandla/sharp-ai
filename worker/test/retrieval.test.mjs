@@ -82,6 +82,13 @@ test('fusion ranks a chunk both retrievers found above one only seen by either',
   assert.equal(both.results[0].chunkId, 'agreed');
 });
 
+test('FTC documentation wins a near tie with background reading, unless that is what was asked for', () => {
+  const lists = { keyword: [{ chunkId: 'wpilib:a' }, { chunkId: 'gm0:b' }], semantic: [{ chunkId: 'wpilib:a' }, { chunkId: 'gm0:b' }] };
+  const first = (question) => fuse({ ...lists, question }, 2).results[0].chunkId;
+  assert.equal(first('mecanum kinematics'), 'gm0:b');
+  assert.equal(first('mecanum kinematics in WPILib'), 'wpilib:a');
+});
+
 test('an FTS query never contains bare punctuation that would break SQLite', () => {
   for (const q of ['what is R102?', 'mecanum "X" or O', "don't brown out", 'C++ / Java']) {
     const fts = buildFtsQuery(q);

@@ -1,93 +1,111 @@
 {
-  "updatedAt": "2026-12-06",
-  "sections": 4086,
-  "epoch": "4e12bcf945147d2b",
+  "updatedAt": "2026-12-13",
+  "sections": 5859,
+  "epoch": "ff93cc4aeba100a8",
   "sdkVersion": "12.0.0",
-  "manualVersion": "TU12",
+  "manualVersion": "TU13",
   "sources": [
     {
       "id": "gm0",
       "name": "Game Manual 0",
       "sections": 649,
       "homepage": "https://gm0.org",
-      "mode": "full"
+      "mode": "full",
+      "license": "CC BY-NC 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/"
     },
     {
       "id": "ftc-docs",
       "name": "FTC Docs",
-      "sections": 1133,
+      "sections": 1134,
       "homepage": "https://ftc-docs.firstinspires.org",
-      "mode": "full"
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/LICENSE"
     },
     {
       "id": "ftc-sdk-api",
       "name": "FTC SDK API",
       "sections": 391,
       "homepage": "https://javadoc.io/doc/org.firstinspires.ftc",
-      "mode": "full"
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/LICENSE"
     },
     {
       "id": "ftc-sdk-samples",
       "name": "FTC SDK Samples",
       "sections": 63,
       "homepage": "https://github.com/FIRST-Tech-Challenge/FtcRobotController",
-      "mode": "full"
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/LICENSE"
     },
     {
       "id": "ctrlaltftc",
       "name": "CTRL ALT FTC",
       "sections": 28,
       "homepage": "https://www.ctrlaltftc.com",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "ftclib",
       "name": "FTCLib",
       "sections": 38,
       "homepage": "https://github.com/FTCLib/FTCLib-Docs",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "roadrunner",
       "name": "Road Runner",
-      "sections": 85,
+      "sections": 65,
       "homepage": "https://rr.brott.dev",
-      "mode": "link"
+      "mode": "full",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/acmerobotics/road-runner/blob/master/LICENSE",
+      "version": "Road Runner 1.0"
     },
     {
       "id": "rev",
       "name": "REV Robotics Docs",
       "sections": 758,
       "homepage": "https://docs.revrobotics.com",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "pedropathing",
       "name": "Pedro Pathing",
       "sections": 95,
       "homepage": "https://pedropathing.com",
-      "mode": "summarize"
+      "mode": "summarize",
+      "license": "No licence published — summarised, never reproduced"
     },
     {
       "id": "first-rules",
       "name": "FIRST Official",
       "sections": 2,
       "homepage": "https://www.firstinspires.org",
-      "mode": "link"
+      "mode": "link",
+      "license": "FIRST copyright — not openly licensed"
     },
     {
       "id": "first-manual",
       "name": "FTC Competition Manual",
-      "sections": 218,
+      "sections": 220,
       "homepage": "https://www.firstinspires.org/resource-library/ftc/game-and-season-info",
-      "mode": "summarize"
+      "mode": "summarize",
+      "license": "FIRST copyright — summarised, never reproduced"
     },
     {
       "id": "first-qa",
       "name": "FIRST Official Team Q&A",
-      "sections": 57,
+      "sections": 64,
       "homepage": "https://game-qa.firstinspires.org/",
       "mode": "summarize",
+      "license": "FIRST copyright — public rulings summarised, never reproduced",
       "version": "2026-2027 official Team Q&A"
     },
     {
@@ -95,56 +113,207 @@
       "name": "Road Runner Quickstart",
       "sections": 12,
       "homepage": "https://github.com/acmerobotics/road-runner-quickstart",
-      "mode": "full"
+      "mode": "full",
+      "license": "BSD 3-Clause Clear",
+      "licenseUrl": "https://github.com/acmerobotics/road-runner-quickstart/blob/master/LICENSE"
     },
     {
       "id": "chiefdelphi",
       "name": "Chief Delphi",
       "sections": 300,
       "homepage": "https://www.chiefdelphi.com",
-      "mode": "link"
+      "mode": "link",
+      "license": "Community forum posts — not openly licensed"
     },
     {
       "id": "ftc-community",
       "name": "FTC Community",
       "sections": 47,
       "homepage": "https://ftc-community.firstinspires.org",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "frczero",
       "name": "FRC Zero (FRC)",
       "sections": 65,
       "homepage": "https://www.frczero.org",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "community-hubs",
       "name": "FTC Community Resources",
-      "sections": 3,
+      "sections": 14,
       "homepage": "https://theopenalliance.org",
-      "mode": "link"
+      "mode": "link",
+      "license": "Community sites — not openly licensed"
     },
     {
       "id": "limelight",
       "name": "Limelight Docs",
       "sections": 51,
       "homepage": "https://docs.limelightvision.io",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "nextftc",
       "name": "NextFTC",
       "sections": 36,
       "homepage": "https://nextftc.dev",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     },
     {
       "id": "solverslib",
       "name": "SolversLib",
       "sections": 55,
       "homepage": "https://docs.seattlesolvers.com",
-      "mode": "link"
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
+    },
+    {
+      "id": "ftc-sdk-releases",
+      "name": "FTC SDK Release Notes",
+      "sections": 18,
+      "homepage": "https://github.com/FIRST-Tech-Challenge/FtcRobotController/releases",
+      "mode": "full",
+      "license": "BSD 3-Clause Clear",
+      "licenseUrl": "https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/LICENSE",
+      "version": "Version named in the release notes"
+    },
+    {
+      "id": "pedro-api",
+      "name": "Pedro Pathing API",
+      "sections": 82,
+      "homepage": "https://github.com/Pedro-Pathing/PedroPathing",
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/Pedro-Pathing/PedroPathing/blob/main/LICENSE",
+      "version": "Pedro Pathing 3.0.2"
+    },
+    {
+      "id": "pedro-quickstart",
+      "name": "Pedro Pathing Quickstart",
+      "sections": 67,
+      "homepage": "https://github.com/Pedro-Pathing/Quickstart",
+      "mode": "full",
+      "license": "BSD 3-Clause Clear",
+      "licenseUrl": "https://github.com/Pedro-Pathing/Quickstart/blob/master/LICENSE"
+    },
+    {
+      "id": "solverslib-api",
+      "name": "SolversLib API",
+      "sections": 211,
+      "homepage": "https://github.com/FTC-23511/SolversLib",
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/FTC-23511/SolversLib/blob/master/23511-LICENSE"
+    },
+    {
+      "id": "solverslib-samples",
+      "name": "SolversLib Samples",
+      "sections": 26,
+      "homepage": "https://github.com/FTC-23511/SolversLib/tree/master/examples",
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/FTC-23511/SolversLib/blob/master/23511-LICENSE"
+    },
+    {
+      "id": "ftc-dashboard",
+      "name": "FTC Dashboard",
+      "sections": 16,
+      "homepage": "https://acmerobotics.github.io/ftc-dashboard/",
+      "mode": "full",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/acmerobotics/ftc-dashboard/blob/master/LICENSE"
+    },
+    {
+      "id": "ftc-cookbook",
+      "name": "FTC Cookbook",
+      "sections": 86,
+      "homepage": "https://cookbook.dairy.foundation",
+      "mode": "full",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/dr-hextanium/cookbook/blob/main/LICENSE"
+    },
+    {
+      "id": "control-lab",
+      "name": "Control Lab",
+      "sections": 345,
+      "homepage": "https://stoicescueric.github.io/control-lab/",
+      "mode": "full",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/stoicescueric/control-lab/blob/main/LICENSE"
+    },
+    {
+      "id": "wpilib",
+      "name": "WPILib Docs (FRC)",
+      "sections": 407,
+      "homepage": "https://docs.wpilib.org",
+      "mode": "full",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "version": "WPILib 2027 (FRC)"
+    },
+    {
+      "id": "advantagescope",
+      "name": "AdvantageScope",
+      "sections": 148,
+      "homepage": "https://docs.advantagescope.org",
+      "mode": "full",
+      "license": "BSD 3-Clause",
+      "licenseUrl": "https://github.com/Mechanical-Advantage/AdvantageScope/blob/main/LICENSE"
+    },
+    {
+      "id": "visionbench",
+      "name": "VisionBench (EOCV-Sim)",
+      "sections": 88,
+      "homepage": "https://github.com/deltacv/VisionBench",
+      "mode": "full",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/deltacv/VisionBench/blob/main/LICENSE"
+    },
+    {
+      "id": "axon",
+      "name": "Axon Robotics Docs",
+      "sections": 11,
+      "homepage": "https://docs.axon-robotics.com",
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
+    },
+    {
+      "id": "andymark",
+      "name": "AndyMark Docs",
+      "sections": 39,
+      "homepage": "https://docs.andymark.com",
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
+    },
+    {
+      "id": "frcdesign",
+      "name": "FRCDesign.org (FRC)",
+      "sections": 170,
+      "homepage": "https://www.frcdesign.org",
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
+    },
+    {
+      "id": "dairy",
+      "name": "Dairy Foundation Docs",
+      "sections": 44,
+      "homepage": "https://docs.dairy.foundation",
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
+    },
+    {
+      "id": "papervision",
+      "name": "PaperVision",
+      "sections": 14,
+      "homepage": "https://github.com/deltacv/PaperVision-Docs",
+      "mode": "link",
+      "license": "All rights reserved (no licence published)"
     }
   ]
 }

@@ -43,7 +43,10 @@ const gitbook = (id, name, homepage, repo, branch, category, urlFor) => ({
   },
 });
 
-const sitemapped = (id, name, homepage, sitemap, category, keep = () => true) => ({
+/** Parent folders of a page as readable names, for sites whose titles are only "Specifications" or "Examples". */
+const pathTrail = (slug) => slug.split('/').slice(0, -1).map((s) => s.replace(/[-_+]+/g, ' ').replace(/\bam (\d+)/, 'am-$1').trim());
+
+const sitemapped = (id, name, homepage, sitemap, category, keep = () => true, trail = false) => ({
   meta: {
     sourceId: id, sourceName: name, homepage,
     license: 'All rights reserved (no licence published)',
@@ -61,7 +64,7 @@ const sitemapped = (id, name, homepage, sitemap, category, keep = () => true) =>
           const title = await fetchTitle(url);
           if (!title) return null;
           const slug = new URL(url).pathname.replace(/^\/|\/$/g, '') || 'index';
-          return { title, headingPath: [], url, docPath: slug };
+          return { title, headingPath: trail ? pathTrail(slug) : [], url, docPath: slug };
         }));
         out.push(...batch.filter(Boolean));
       }
@@ -111,11 +114,6 @@ export const nextftc = sitemapped(
 export const solverslib = sitemapped(
   'solverslib', 'SolversLib', 'https://docs.seattlesolvers.com',
   'https://docs.seattlesolvers.com/sitemap-pages.xml', 'programming',
-);
-
-export const roadrunner = sitemapped(
-  'roadrunner', 'Road Runner', 'https://rr.brott.dev',
-  'https://rr.brott.dev/sitemap.xml', 'odometry',
 );
 
 export const rev = sitemapped(
@@ -293,6 +291,38 @@ export const frczero = sitemapped(
   'https://www.frczero.org/sitemap.xml', 'programming',
 );
 
+/** Servo maker's manuals: programming modes, torque and spline data for the servos most teams run. */
+export const axon = sitemapped(
+  'axon', 'Axon Robotics Docs', 'https://docs.axon-robotics.com',
+  'https://docs.axon-robotics.com/sitemap.xml', 'electronics', undefined, true,
+);
+
+/** AndyMark: FTC sensors, batteries, kits and starter bots. Its FRC pages are left out. */
+export const andymark = sitemapped(
+  'andymark', 'AndyMark Docs', 'https://docs.andymark.com',
+  'https://docs.andymark.com/sitemap.xml', 'build', (url) => /\/(ftc-electronics|robits-build|andymark-assembly-guides\/ftc)/.test(url), true,
+);
+
+/** FRC mechanism and CAD design course. The design method carries over; the parts do not. */
+export const frcdesign = sitemapped(
+  'frcdesign', 'FRCDesign.org (FRC)', 'https://www.frcdesign.org',
+  'https://www.frcdesign.org/sitemap-index.xml', 'build', undefined, true,
+);
+
+/** Dairy Foundation: Dairy, Mercurial and Sloth, Kotlin-first FTC libraries. */
+export const dairy = sitemapped(
+  'dairy', 'Dairy Foundation Docs', 'https://docs.dairy.foundation',
+  'https://docs.dairy.foundation/sitemap.xml', 'programming', undefined, true,
+);
+
+/** PaperVision, a visual editor for EasyOpenCV pipelines. */
+const PAPERVISION_REPO = 'https://github.com/deltacv/PaperVision-Docs';
+export const papervision = gitbook(
+  'papervision', 'PaperVision', PAPERVISION_REPO,
+  'deltacv/PaperVision-Docs', 'main', 'programming',
+  (file) => `${PAPERVISION_REPO}/blob/main/${file}`,
+);
+
 /**
  * Sites with no sitemap and client-rendered navigation. Rather than crawl them
  * badly, a small hand-checked set of entry points is indexed so a question can
@@ -316,6 +346,28 @@ export const communityHubs = {
         url: 'https://secrets.team31000.org/resources', docPath: 'ftc-secrets', headingPath: ['FTC Secrets'] },
       { title: 'FTC Secrets resources — scouting and statistics tools',
         url: 'https://secrets.team31000.org', docPath: 'ftc-secrets-home', headingPath: ['FTC Secrets'] },
+      { title: 'Learn Java for FTC by Alan Smith — free programming book for beginners, with exercises and solutions',
+        url: 'https://github.com/alan412/LearnJavaForFTC', docPath: 'learn-java-for-ftc', headingPath: ['Learning Java'] },
+      { title: 'EasyOpenCV — camera initialization overview for webcams and phone cameras',
+        url: 'https://github.com/OpenFTC/EasyOpenCV/blob/master/doc/user_docs/camera_initialization_overview.md', docPath: 'easyopencv-camera', headingPath: ['EasyOpenCV'] },
+      { title: 'EasyOpenCV — vision pipelines overview',
+        url: 'https://github.com/OpenFTC/EasyOpenCV/blob/master/doc/user_docs/pipelines_overview.md', docPath: 'easyopencv-pipelines', headingPath: ['EasyOpenCV'] },
+      { title: 'MeepMeep — Road Runner trajectory visualizer that runs on a computer',
+        url: 'https://github.com/acmerobotics/MeepMeep', docPath: 'meepmeep', headingPath: ['MeepMeep'] },
+      { title: 'OctoQuad — eight channel encoder and pulse width reader, FTC driver and examples',
+        url: 'https://github.com/DigitalChickenLabs/OctoQuad', docPath: 'octoquad', headingPath: ['OctoQuad'] },
+      { title: 'Panels — all-in-one FTC dashboard with telemetry, graphs, field view and live configurables',
+        url: 'https://panels.bylazar.com', docPath: 'panels', headingPath: ['Panels'] },
+      { title: 'Pedro Pathing Visualizer — plan and preview Pedro paths in a browser',
+        url: 'https://visualizer.pedropathing.com', docPath: 'pedro-visualizer', headingPath: ['Pedro Pathing'] },
+      { title: 'SWYFT Robotics Docs — slides, drivetrains and mechanism kits',
+        url: 'https://docs.swyftrobotics.com', docPath: 'swyft', headingPath: ['SWYFT Robotics'] },
+      { title: 'goBILDA — motors, odometry pods, Pinpoint computer and structure, product pages and manuals',
+        url: 'https://www.gobilda.com', docPath: 'gobilda', headingPath: ['goBILDA'] },
+      { title: 'FTCScout — team stats, OPR, match results and event data',
+        url: 'https://ftcscout.org', docPath: 'ftcscout', headingPath: ['FTCScout'] },
+      { title: 'FTC Events — official event schedules, match results, rankings and API',
+        url: 'https://ftc-events.firstinspires.org', docPath: 'ftc-events', headingPath: ['FIRST Official'] },
     ];
     return linkChunks(entries, this.meta);
   },

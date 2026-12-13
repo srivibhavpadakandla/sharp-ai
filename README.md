@@ -12,7 +12,7 @@ FTC documentation answers with the supporting sources beside them. Astro and Rea
 
 ## Sources and freshness
 
-The registry in `ingest/src/sources/index.js` defines the supported sources. These include Game Manual 0, FTC Docs, official SDK API and samples, the Competition Manual, Pedro Pathing, Road Runner Quickstart, REV, FTCLib, CTRL ALT FTC, and robotics community indexes.
+The registry in `ingest/src/sources/index.js` defines the supported sources. These include Game Manual 0, FTC Docs, the official SDK API, samples and release notes, the Competition Manual and Q&A, Road Runner 1.0, Pedro Pathing (docs, library API and quickstart), SolversLib, FTC Dashboard, FTC Cookbook, Control Lab, selected WPILib pages, AdvantageScope, VisionBench, REV, and other robotics sites by link. The site lists every source, licence and tool at `/what-we-use`.
 
 `worker/src/lib/corpus-info.json` records the current section counts, refresh date, SDK version, manual version, and source modes. The chat and About page use this manifest. `/api/corpus`, `/api/manual`, and `/api/health` expose current metadata.
 
@@ -53,7 +53,7 @@ For fully offline retrieval, configure `DEV_EMBED_URL` and `REQUIRE_TURNSTILE=fa
 
 ## Refresh the corpus
 
-The vendor checkouts are Game Manual 0, FTC Docs, the FTC SDK, and Road Runner Quickstart. SDK javadocs and the current manual are downloaded by the refresh script. `pdftotext`, `curl`, `unzip`, and `rsync` are required.
+`ingest/scripts/fetch-vendor.sh` clones or updates the documentation repositories. SDK javadocs and the current manual are downloaded by the refresh script. `pdftotext`, `curl`, `unzip`, and `rsync` are required.
 
 ```
 ./ingest/scripts/refresh.sh

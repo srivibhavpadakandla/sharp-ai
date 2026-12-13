@@ -14,10 +14,7 @@ if [ -z "$SDK_VERSION" ]; then
 fi
 [[ "$SDK_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Cannot determine SDK version" >&2; exit 1; }
 if [ "${1:-}" != "--no-pull" ]; then
-  for d in vendor/gm0 vendor/ftcdocs vendor/ftc-sdk vendor/rr-quickstart; do
-    [ -d "$d/.git" ] || { echo "Missing source checkout: $d" >&2; exit 1; }
-    git -C "$d" pull --ff-only -q
-  done
+  ./scripts/fetch-vendor.sh
   stage=$(mktemp -d)
   trap 'rm -rf "$stage"' EXIT
   curl -fsSL --max-time 60 https://ftc-resources.firstinspires.org/ftc/game/manual -o "$stage/manual.pdf"

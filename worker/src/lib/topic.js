@@ -16,6 +16,8 @@ const STRONG = [
   'ftc', 'first tech', 'mecanum', 'odometry', 'dead ?wheel', 'opmode', 'teleop',
   'hardwaremap', 'control hub', 'expansion hub', 'driver station', 'gobilda',
   'andymark', 'road ?runner', 'roadrunner', 'pedro ?path', 'ftclib', 'apriltag',
+  'solvers ?lib', 'next ?ftc', 'meep ?meep', 'advantage ?scope', 'eocv', 'easy ?open ?cv', 'vision ?bench',
+  'paper ?vision', 'wpilib', 'octoquad',
   'limelight', 'pinpoint', 'swerve', 'strafe', 'linear slide', 'game manual',
   'scrimmage', 'pidf', 'feedforward', 'dcmotor', 'servo', 'encoder', 'imu',
   'auton', 'autonomous', 'telemetry', 'game ?piece', 'game ?element', 'motor', 'drivetrain', 'gear ?ratio', 'sprocket',

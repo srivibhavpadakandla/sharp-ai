@@ -116,10 +116,28 @@ const ROUTING = [
   { q: 'ftclib subsystem and command scheduler',      source: 'ftclib' },
   { q: 'REV through bore encoder wiring',             source: 'rev' },
   { q: 'REV expansion hub firmware',                  source: 'rev', answeredBy: ['ftc-docs'] },
-  { q: 'closed loop control theory feedforward',      source: 'ctrlaltftc', answeredBy: ['gm0'] },
+  { q: 'closed loop control theory feedforward',      source: 'ctrlaltftc', answeredBy: ['gm0', 'wpilib', 'control-lab'] },
   { q: 'where is the official competition manual',    source: 'first-rules' },
   { q: 'what does DcMotorEx setVelocity do',          source: 'ftc-sdk-api' },
   { q: 'official sample opmode for mecanum teleop',   source: 'ftc-sdk-samples' },
+  { q: 'pedro pathing Follower class methods',         source: 'pedro-api' },
+  { q: 'pedro pathing quickstart tuner opmode code',   source: 'pedro-quickstart' },
+  { q: 'road runner actions run in parallel',          source: 'roadrunner' },
+  { q: 'what changed in FTC SDK 12.0',                 source: 'ftc-sdk-releases' },
+  { q: 'AprilTagClusterDetection compile error after updating the SDK', source: 'ftc-sdk-releases', answeredBy: ['ftc-docs', 'ftc-sdk-api'] },
+  { q: 'shoot while the robot is moving',              source: 'control-lab' },
+  { q: 'flywheel launcher speed versus distance table', source: 'control-lab' },
+  { q: 'FTC Dashboard draw robot on field overlay',    source: 'ftc-dashboard' },
+  { q: 'hardware map null pointer exception at init',  source: 'ftc-cookbook', answeredBy: ['gm0', 'ftc-docs'] },
+  { q: 'SolversLib PIDFController setPoint and tolerance', source: 'solverslib-api' },
+  { q: 'mecanum drive forward and inverse kinematics WPILib', source: 'wpilib' },
+  { q: 'AdvantageScope open a log file',               source: 'advantagescope' },
+  { q: 'VisionBench EOCV-Sim test a pipeline on my computer', source: 'visionbench' },
+  { q: 'Axon servo programmer',                        source: 'axon' },
+  { q: 'AndyMark FTC distance sensor specifications',  source: 'andymark' },
+  { q: 'FRCDesign CAD course',                         source: 'frcdesign' },
+  { q: 'Dairy Mercurial commands',                     source: 'dairy' },
+  { q: 'PaperVision export a pipeline',                source: 'papervision' },
   { q: 'BIOBUZZ starting configuration R102 18 inch cube', source: 'first-manual' },
   { q: 'FIRST Team Q&A custom made slip rings legal BIOBUZZ', source: 'first-qa' },
   { q: 'BIOBUZZ official Team Q&A powered USB hub UVC webcams', source: 'first-qa' },
@@ -189,7 +207,7 @@ for (const { q, expect } of QUESTIONS) {
   const kw = keywordSearchSqlite(db, buildFtsQuery(q), CANDIDATES)
     .map((r) => ({ chunkId: r.chunkId, score: r.score }));
   const sm = semantic(vecOf.get(q), CANDIDATES);
-  const hy = fuse({ keyword: kw, semantic: sm }, TOP_K);
+  const hy = fuse({ keyword: kw, semantic: sm, question: q }, TOP_K);
 
   const strategies = {
     keyword: kw.slice(0, TOP_K).map((r) => r.chunkId),
@@ -233,7 +251,7 @@ const onScores = [];
 for (const { q } of QUESTIONS) {
   const kw = keywordSearchSqlite(db, buildFtsQuery(q), CANDIDATES).map((r) => ({ chunkId: r.chunkId, score: r.score }));
   const sm = semantic(vecOf.get(q), CANDIDATES);
-  const f = fuse({ keyword: kw, semantic: sm }, TOP_K);
+  const f = fuse({ keyword: kw, semantic: sm, question: q }, TOP_K);
   const cov = termCoverage(q, f.results.map((r) => meta.get(r.chunkId)?.text || ''));
   const g = passesRelevanceGate({ ...f, coverage: cov });
   onScores.push({ q, cos: f.bestCosine, bm25: f.bestBm25 ?? 0, ov: f.overlap, cov, pass: g.pass, why: g.reason });
@@ -242,7 +260,7 @@ const offScores = [];
 for (const q of OFF_TOPIC) {
   const kw = keywordSearchSqlite(db, buildFtsQuery(q), CANDIDATES).map((r) => ({ chunkId: r.chunkId, score: r.score }));
   const sm = semantic(vecOf.get(q), CANDIDATES);
-  const f = fuse({ keyword: kw, semantic: sm }, TOP_K);
+  const f = fuse({ keyword: kw, semantic: sm, question: q }, TOP_K);
   const cov = termCoverage(q, f.results.map((r) => meta.get(r.chunkId)?.text || ''));
   const g = passesRelevanceGate({ ...f, coverage: cov });
   offScores.push({ q, cos: f.bestCosine, bm25: f.bestBm25 ?? 0, ov: f.overlap, cov, pass: g.pass, why: g.reason });
@@ -279,7 +297,7 @@ let routed = 0;
 for (const [i, r] of ROUTING.entries()) {
   const kw = keywordSearchSqlite(db, buildFtsQuery(r.q), CANDIDATES).map((x) => ({ chunkId: x.chunkId, score: x.score }));
   const sm = semantic(routeVecs[i], CANDIDATES);
-  const f = fuse({ keyword: kw, semantic: sm }, TOP_K);
+  const f = fuse({ keyword: kw, semantic: sm, question: r.q }, TOP_K);
   const sources = f.results.map((x) => srcOf.get(x.chunkId));
   const at = sources.indexOf(r.source);
   // A named stand-in only counts when the expected source is genuinely absent.

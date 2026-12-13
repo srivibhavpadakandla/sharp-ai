@@ -5,6 +5,8 @@ import Base from '../layouts/Base.astro';
 import Kg from '../components/Kg.astro';
 import Sweep from '../components/Sweep.tsx';
 export const prerender = true;
+
+const named = (mode: string) => corpus.sources.filter((s) => s.mode === mode).map((s) => s.name);
 ---
 <Base
   title="About Sharp AI"
@@ -28,19 +30,11 @@ export const prerender = true;
     <div class="ab__body prose">
       <h2>What is indexed</h2>
       <p>
-        {CORPUS_SECTIONS.toLocaleString()} sections across {corpus.sources.length} sources, refreshed {CORPUS_UPDATED}. The big ones are the official
-        <a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>,
-        <a href="https://docs.revrobotics.com" rel="noopener">REV</a>,
-        <a href="https://gm0.org" rel="noopener">Game Manual 0</a>, the FTC SDK
-        javadocs and sample OpModes, <a href="https://www.chiefdelphi.com" rel="noopener">Chief
-        Delphi</a>, <a href="https://pedropathing.com" rel="noopener">Pedro Pathing</a>,
-        Road Runner, <a href="https://www.ctrlaltftc.com" rel="noopener">CTRL ALT FTC</a>,
-        <a href="https://github.com/FTCLib/FTCLib-Docs" rel="noopener">FTCLib</a>,
-        <a href="https://docs.seattlesolvers.com" rel="noopener">SolversLib</a>,
-        <a href="https://nextftc.dev" rel="noopener">NextFTC</a> and the
-        <a href="https://docs.limelightvision.io" rel="noopener">Limelight</a> docs. Everything is split
-        by heading section, so a citation lands on the part of the page it came from
-        rather than the top of it.
+        {CORPUS_SECTIONS.toLocaleString()} sections across {corpus.sources.length} sources, refreshed {CORPUS_UPDATED}:
+        the official FTC Docs, the SDK reference, samples and release notes, the Competition Manual and
+        Team Q&amp;A, Game Manual 0, Road Runner, Pedro Pathing, SolversLib, REV and many more.
+        Everything is split by heading, so a citation lands on the part of the page it came from
+        rather than the top of it. <a href="/what-we-use">See every source and tool we use</a>.
       </p>
 
       <h2>Three levels of access</h2>
@@ -50,38 +44,33 @@ export const prerender = true;
         page you are reading.
       </p>
       <p>
-        Game Manual 0, the FTC Docs and the SDK reference publish open licences,
-        so they are read in full and quoted with a citation.
+        {named('full').length} sources publish an open licence, so they are read in full and quoted with
+        a citation. Road Runner is one of them: its documentation is built from the library’s own
+        MIT-licensed repository.
       </p>
       <p>
-        The <em>FIRST</em> Competition Manual and the Pedro Pathing docs are
-        summarised but never quoted. You get the substance in Sharp AI’s own
+        The <em>FIRST</em> Competition Manual, the Team Q&amp;A and the Pedro Pathing docs are summarised but never quoted. You get the substance in Sharp AI’s own
         words plus a link, and their text is never stored on an answer page.
       </p>
       <p>
-        REV, Chief Delphi, Road Runner, CTRL ALT FTC, FTCLib, SolversLib,
-        NextFTC and Limelight publish no
+        The other {named('link').length}, such as REV and Chief Delphi, publish no
         licence, which means all rights reserved. Only the page title, its place
-        in the docs and the URL are stored. Ask about Road Runner tuning and you
+        in the docs and the URL are stored. Ask about a REV part and you
         get the page named and linked, rather than a paraphrase of something we
         have no right to reproduce or a guess improvised from a nearby page.
       </p>
 
       <h2>What is deliberately not indexed</h2>
       <p>
-        LearnRoadRunner is excluded: it documents Road Runner 0.5 and would
+        Anything written for Road Runner 0.5 is excluded, LearnRoadRunner included. That API is gone, and it would
         produce confidently wrong answers for teams on current versions.
       </p>
       <p>
-        The indexed BIOBUZZ Competition Manual ({MANUAL_VERSION}) and FTC SDK {SDK_VERSION} are indexed.
-        Official Team Q&amp;A rulings remain authoritative and are linked separately at
-        <a href="https://ftc.game" rel="noopener">ftc.game</a>. Check both before relying on a rule interpretation.
+        The BIOBUZZ Competition Manual ({MANUAL_VERSION}) and FTC SDK {SDK_VERSION} are the versions indexed.
+        Official Team Q&amp;A rulings at <a href="https://ftc.game" rel="noopener">ftc.game</a> remain
+        authoritative. Check both before relying on a rule interpretation.
       </p>
       <p><a href="/sources">Search and inspect the source notebook ↗</a></p>
-      <h2>Source coverage</h2>
-      <div class="ab__coverage soft-card"><table><thead><tr><th>Source</th><th>Sections</th><th>Use</th></tr></thead><tbody>
-        {corpus.sources.map((source) => <tr><td><a href={source.homepage} rel="noopener">{source.name}</a></td><td>{source.sections}</td><td>{source.mode === 'full' ? 'Cited excerpts' : source.mode === 'summarize' ? 'Summaries' : 'Titles & links'}</td></tr>)}
-      </tbody></table></div>
       <h2>Your conversations</h2>
       <p>Conversation history is saved on this browser, with no account or public share page.
         Saved chats retain the grounded answer and its sources. The separate general reasoning section is not saved.
@@ -124,12 +113,6 @@ export const prerender = true;
   .ab { padding-top: 2rem; padding-bottom: 3rem; }
   @media (max-width: 60rem) { .ab__head { grid-template-columns: minmax(0, 1fr); } .ab__head :global(.bot) { max-width: 26rem; } }
   .ab__body { max-width: 40rem; }
-  .ab__coverage { overflow-x: auto; }
-  .ab__coverage table { width: 100%; font-size: .8rem; border-collapse: collapse; }
-  .ab__coverage { margin-bottom: 2rem; }
-  .ab__coverage th, .ab__coverage td { text-align: left; padding: .65rem .9rem; border-bottom: 1px solid var(--rule); }
-  .ab__coverage tr:last-child td { border-bottom: 0; }
-  .ab__coverage th { color: var(--ink-3); font-weight: 500; }
   .ab__body a { color: var(--accent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
   .ab__body a:hover { border-bottom-color: var(--accent); }
 </style>

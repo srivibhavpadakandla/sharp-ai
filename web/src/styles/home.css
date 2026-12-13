@@ -96,5 +96,7 @@
 .belt li::after { content: ''; width: 1px; height: 1.1rem; margin-left: 1.8rem; background: var(--rule-strong); }
 .belt:hover ul { animation-play-state: paused; }
 @keyframes belt { to { transform: translateX(-100%); } }
+.facts__all { display: block; width: fit-content; margin: 1.6rem auto 0; color: var(--ink-2); border-bottom: 1px solid var(--rule-strong); transition: color 0.2s, border-color 0.2s; }
+.facts__all:hover { color: var(--accent); border-color: var(--accent); }
 @media (max-width: 52rem) { .facts dl { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; } }
 @media (prefers-reduced-motion: reduce) { .belt { overflow-x: auto; } .belt ul { animation: none; } .belt ul + ul { display: none; } }

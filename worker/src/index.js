@@ -84,61 +84,16 @@ const FTC_VOCAB = new RegExp(
     'driver station', 'rev', 'gobilda', 'andymark', 'battery', 'wiring',
     'opmode', 'teleop', 'autonomous', 'auton', 'hardwaremap', 'telemetry',
     'sdk', 'android studio', 'pid', 'pidf', 'feedforward', 'kinematics',
-    'road ?runner', 'roadrunner', 'pedro', 'ftclib', 'solvers ?lib', 'next ?ftc', 'pathing', 'trajectory',
+    'road ?runner', 'roadrunner', 'pedro', 'ftclib', 'solvers ?lib', 'next ?ftc', 'meep ?meep', 'advantage ?scope', 'eocv', 'easy ?open ?cv', 'vision ?bench', 'paper ?vision', 'wpilib', 'axon', 'octoquad', 'pathing', 'trajectory',
     'apriltag', 'vision', 'limelight', 'pinpoint', 'inspection', 'scrimmage',
     'notebook', 'portfolio', 'judging', 'award', 'alliance', 'game manual',
   ].join('|') + ')', 'i',
 );
 
-function uncoveredRefusal(question, library) {
-  const lead = library
-    ? `**${library}** is a third-party library, and it is not part of any documentation Sharp AI has indexed.\n\n`
-      + `I could give you an answer assembled from adjacent pages about PID control or path following, but it would not be about ${library}, and you would have no way to tell. So I would rather not.\n\n`
-    : `That looks like a FIRST Tech Challenge question, but it is not covered by the documentation indexed so far.\n\n`;
-  return (
-    lead
-    + `Sharp AI reads **Game Manual 0** and the **official FTC Docs** in full, `
-    + `and indexes **REV**, **Road Runner**, **CTRL ALT FTC**, **FTCLib**, **SolversLib**, `
-    + `**NextFTC** and **Limelight** by `
-    + `page title and link only — none of those publishes an open licence, so `
-    + `their text is never copied here.\n\n`
-    + `Rather than guess, here is where that answer actually lives:\n\n`
-    + `- [ftc-docs](https://ftc-docs.firstinspires.org) — official FTC documentation\n`
-    + `- [Game Manual 0](https://gm0.org) — the indexed source, for adjacent topics\n`
-    + `- [CTRL ALT FTC](https://www.ctrlaltftc.com) — control theory\n`
-    + `- [FTC Discord](https://discord.gg/first-tech-challenge) — library-specific help`
-  );
-}
-
 /**
  * Greetings are not documentation questions, but answering them with a refusal
  * is a bad way to meet someone. Handled before retrieval — no search, no LLM.
  */
-/**
- * Third-party libraries still absent from every index.
- *
- * Road Runner, FTCLib, REV, CTRL ALT FTC and Pedro Pathing were all listed
- * here at various points. Every one of them is now indexed as LINK RECORDS —
- * title, heading path and URL, no body text, because none publishes an open
- * licence. Retrieval finds them and the Worker cites the link.
- *
- * This guard runs BEFORE retrieval, so anything left in it is unreachable no
- * matter what the index contains. Pedro Pathing stayed here one deploy too
- * long and kept being refused after its 29 pages had already been indexed.
- * When a source is added, it must come out of this list.
- *
- * These need naming explicitly rather than leaving to the relevance gate. Two
- * different failures were happening: "what is pedro pathing" scored just under
- * the cosine bar and got called off-topic — plainly false — while "how do I
- * tune road runner" scored ABOVE the bar and got answered out of gm0's generic
- * PID sections, which is worse, because a confident answer about the wrong
- * library reads as authoritative.
- *
- * We know the corpus does not cover these. Say so, deterministically.
- */
-// NextFTC and SolversLib were removed once their docs were indexed (2026-12-06).
-const UNINDEXED_LIBRARY = /\b(meepmeep|rr\s*dashboard)\b/i;
-
 const GREETING = /^\s*(h(ello|i|ey|iya)|yo|sup|good\s+(morning|afternoon|evening)|greetings|what\s*'?s\s+up|howdy|test|ping)\b[\s!.?]*$/i;
 
 const GREETING_REPLY =
@@ -161,7 +116,7 @@ const IDENTITY_REPLY =
   + "Answers are written by a language model (Google's Gemini) from indexed FTC "
   + "documentation: Game Manual 0, the FTC Docs, the competition manual, the FTC "
   + "SDK and more. The section behind each claim is shown beside the answer so "
-  + "you can check it. See [About](https://sharpftc.pages.dev/about) for everything that is indexed.\n\n"
+  + "you can check it. See [What we use](https://sharpftc.pages.dev/what-we-use) for every source and every tool behind it.\n\n"
   + "Ask me anything about building, wiring or programming your robot.";
 
 // ---------------------------------------------------------------------------
@@ -331,21 +286,6 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   // Counting the question does not change the answer, so it no longer holds
   // up retrieval. The limit was already checked above.
   ctx.waitUntil(rl.commit().catch((err) => console.error('rate commit failed', err.message)));
-
-  // A question about a library we know is unindexed must not be answered from
-  // whatever happens to be nearby. Checked before retrieval so no LLM budget
-  // is spent deciding something we already know.
-  const lib = question.match(UNINDEXED_LIBRARY);
-  if (lib && !isFollowUp) {
-    ctx.waitUntil(log({
-      question, questionHash, cacheHit: false, belowThreshold: true, llmCalled: false,
-      latencyMs: Date.now() - started,
-    }));
-    return streamPrerendered(
-      { question, answerMd: uncoveredRefusal(question, lib[0]), citations: [], excerpts: [], slug: null },
-      cors, { refused: true, uncovered: true, unindexedLibrary: lib[0] },
-    );
-  }
 
   // --- 5. Retrieval ---------------------------------------------------------
   // A question naming a team number wants live standings, which no indexed

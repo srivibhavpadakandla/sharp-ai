@@ -178,7 +178,7 @@ export async function retrieve(env, question, {sourceId = null} = {}) {
   const semantic = sem.status === 'fulfilled' ? sem.value : [];
   if (sem.status === 'rejected') console.error('semanticSearch failed', sem.reason?.message);
 
-  const fused = fuse({ keyword, semantic }, topK);
+  const fused = fuse({ keyword, semantic, question }, topK);
 
   const byId = new Map(keyword.map((r) => [r.chunkId, r]));
   const missing = fused.results.map((r) => r.chunkId).filter((id) => !byId.has(id));

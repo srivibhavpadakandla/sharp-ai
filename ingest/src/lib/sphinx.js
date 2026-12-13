@@ -33,8 +33,9 @@ function walk(dir, out = []) {
  * @param {object} o.meta      source metadata (id, name, licence, canExcerpt…)
  * @param {RegExp[]} [o.skip]  doc paths to leave out of the index
  * @param {(p:string,t:string)=>string} [o.categorise]
+ * @param {(rst:string)=>string} [o.prepare]  rewrites a page before it is parsed
  */
-export function loadSphinxDocs({ root, baseUrl, meta, skip = [], categorise: cat = categorise }) {
+export function loadSphinxDocs({ root, baseUrl, meta, skip = [], categorise: cat = categorise, prepare = (rst) => rst }) {
   if (!fs.existsSync(root)) {
     throw new Error(`${meta.sourceName} checkout not found at ${root}. See README setup.`);
   }
@@ -44,7 +45,7 @@ export function loadSphinxDocs({ root, baseUrl, meta, skip = [], categorise: cat
     const rel = path.relative(root, file).replace(/\.rst$/, '');
     if (skip.some((re) => re.test(rel))) continue;
 
-    const { pageTitle, sections } = parseRst(fs.readFileSync(file, 'utf8'));
+    const { pageTitle, sections } = parseRst(prepare(fs.readFileSync(file, 'utf8')));
     if (!pageTitle || !sections.length) continue;
 
     docs.push({

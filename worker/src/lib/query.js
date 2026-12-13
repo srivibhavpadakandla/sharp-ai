@@ -5,6 +5,8 @@
  * measure offline is exactly what runs in production.
  */
 
+import { expansionFor } from './expand.js';
+
 export const MAX_QUESTION_CHARS = 500;
 
 const STOPWORDS = new Set(`a an the and or but if then than that this these those
@@ -94,6 +96,7 @@ export function buildFtsQuery(question, { maxTerms = 12 } = {}) {
   let terms = contentTerms(question).slice(0, maxTerms);
   if (!terms.length) terms = tokenize(question).slice(0, maxTerms);
   if (!terms.length) return null;
+  terms = [...new Set([...terms, ...tokenize(expansionFor(question))])];
   return terms.map((t) => `"${t.replace(/"/g, '')}"`).join(' OR ');
 }
 
@@ -107,7 +110,7 @@ export const EMBEDDING_MODEL = '@cf/baai/bge-base-en-v1.5';
 export const EMBEDDING_DIM = 768;
 
 export function embedQueryText(question) {
-  return BGE_QUERY_PREFIX + String(question).trim();
+  return [BGE_QUERY_PREFIX + String(question).trim(), expansionFor(question)].filter(Boolean).join(' ');
 }
 
 /**

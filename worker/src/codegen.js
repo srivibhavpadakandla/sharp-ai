@@ -55,6 +55,8 @@ const CODE_INTENT = new RegExp(
     // a long Java sample, and emitted nothing.
     '\\bopmode\\b', 'sample (opmode|program|class)', 'example (opmode|program)',
     'show me (a|an|the)? ?(official )?(sample|example)',
+    // "Write me a TeleOp" is how students ask. It got two paragraphs of prose.
+    '(write|create|make|build|generate|give|show|program|code) (me |us )?(a|an|the|my|our|some)?\\b[^.?!]{0,60}\\b(tele-?op|autonomous|auto (program|routine|mode)|subsystem|java|code)',
   ].join('|') + ')', 'i',
 );
 
@@ -89,10 +91,13 @@ export function extractCodeBlocks(markdown) {
 /**
  * @returns {{ok:boolean, checked:number, unknownTypes:string[], unknownMethods:string[], notes:string[]}}
  */
-export function validateCode(markdown) {
+export function validateCode(markdown, sectionText = '') {
   const blocks = extractCodeBlocks(markdown);
   if (!blocks.length) return { ok: true, checked: 0, unknownTypes: [], unknownMethods: [], notes: [] };
 
+  // A name that appears in a retrieved section is documented, even when it
+  // belongs to a library rather than the SDK (Pedro, Road Runner, SolversLib).
+  const documented = new Set(String(sectionText).match(/[A-Za-z_]\w+/g) || []);
   const unknownTypes = new Set();
   const unknownMethods = new Set();
 
@@ -109,14 +114,14 @@ export function validateCode(markdown) {
 
     for (const m of code.matchAll(/\b([A-Z][A-Za-z0-9]{2,})\b/g)) {
       const t = m[1];
-      if (SDK_TYPES.has(t) || SDK_CONSTANTS.has(t) || LANGUAGE.has(t) || local.has(t)) continue;
+      if (SDK_TYPES.has(t) || SDK_CONSTANTS.has(t) || LANGUAGE.has(t) || local.has(t) || documented.has(t)) continue;
       if (/^[A-Z][A-Z0-9_]*$/.test(t)) continue;      // a constant the snippet defines
       unknownTypes.add(t);
     }
 
     for (const m of code.matchAll(/\.([a-z][A-Za-z0-9]*)\s*\(/g)) {
       const fn = m[1];
-      if (SDK_METHODS.has(fn) || LANGUAGE_METHODS.has(fn) || local.has(fn)) continue;
+      if (SDK_METHODS.has(fn) || LANGUAGE_METHODS.has(fn) || local.has(fn) || documented.has(fn)) continue;
       unknownMethods.add(fn);
     }
   }

@@ -51,7 +51,7 @@ export function buildEvidence(answer, citations, excerpts) {
 
 export function isRegulatoryQuestion(question, sources) {
   const official = sources.some((c) => c.sourceId === 'first-qa' || /Competition Manual|Official Team Q&A/.test(c.sourceName || ''));
-  return official && /rule|legal|allowed|inspection|scor|season|biobuzz|starting|pre-?load|\b[rgcq]\d{1,3}\b/i.test(question);
+  return official && /rule|legal|allowed|inspection|scor|season|biobuzz|starting|pre-?load|\bexten(d|sion)|expan(d|sion)|\b[rgcq]\d{1,3}\b/i.test(question);
 }
 
 export function sourcePolicy(question, chunks) {

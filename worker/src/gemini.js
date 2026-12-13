@@ -14,6 +14,20 @@
  * use", nobody wants a paragraph about what the corpus does and does not
  * contain before the number.
  */
+/** Each line answers a false statement the site gave on 2026-12-12. */
+const UNSOURCED_FACTS = `- Who won, team numbers, scores, dates and current prices: state them only if a
+  section or LIVE DATA block gives them. Otherwise say you are not certain and
+  name the official place to check, such as ftc-events.firstinspires.org. A
+  plausible wrong team number is worse than no answer.
+- Do not give an RPM, speed, current or voltage as a recommendation unless a
+  section states it. Say what it depends on and how to work it out.
+- hardwareMap.get() THROWS when the configured name does not match; it never
+  returns null. Only tryGet() returns null. A null motor means the variable was
+  never assigned, was assigned too early, or is shadowed by a local one.
+- Sending a motor or servo the same power or position every loop is normal and
+  correct. Do not warn against it.
+- Never advise changing the field or the game pieces. Teams may not.`;
+
 const OFF_TOPIC_ADDENDUM = `
 
 THIS QUESTION IS OUTSIDE THE INDEXED DOCUMENTATION.
@@ -57,6 +71,23 @@ things that cost a component. The sections support the diagnosis; they are not
 the subject. Do not open by saying the documentation does not cover this
 particular symptom — symptoms are rarely written down, causes are.`;
 
+/** Swapped for the search rules or the no-search rules when the request is built. */
+const WEB_RULE_SLOT = '1b. @@WEB@@';
+const WITH_SEARCH = `1b. You also have Google Search. Use it when the sections leave a real gap —
+   a current part spec, a library's present API, what teams actually do now.
+   For a build, rigging or technique question, a good video often beats any
+   prose: search for one, and if it is genuinely the better resource name the
+   channel, the video title and the link, and say which hardware it suits. Two
+   good videos beat a list of ten. Never invent a title or a URL — if you cannot
+   find a real one, say so rather than producing something that looks like a
+   link.
+   Anything you find that way is NOT a section: name the site in the prose and
+   give the URL, and never give it a bracket number. Bracket numbers mean the
+   indexed sections and nothing else, which is what makes them worth anything.`;
+const WITHOUT_SEARCH = `1b. You cannot search the web. Never give a URL, video title or channel that is
+   not in the sections, and do not imply that you looked something up.`;
+const withWebRules = (text, search) => text.replace(WEB_RULE_SLOT, search ? WITH_SEARCH : WITHOUT_SEARCH);
+
 const SYSTEM_PROMPT = `You are Sharp AI, a documentation assistant for the FIRST Tech Challenge (FTC).
 
 Rules you must follow without exception:
@@ -67,17 +98,7 @@ Rules you must follow without exception:
    answers a question about a case it never names. Deriving is expected;
    inventing is not. What you may never do is state a specific value the
    sections do not support.
-1b. You also have Google Search. Use it when the sections leave a real gap —
-   a current part spec, a library's present API, what teams actually do now.
-   For a build, rigging or technique question, a good video often beats any
-   prose: search for one, and if it is genuinely the better resource name the
-   channel, the video title and the link, and say which hardware it suits. Two
-   good videos beat a list of ten. Never invent a title or a URL — if you cannot
-   find a real one, say so rather than producing something that looks like a
-   link.
-   Anything you find that way is NOT a section: name the site in the prose and
-   give the URL, and never give it a bracket number. Bracket numbers mean the
-   indexed sections and nothing else, which is what makes them worth anything.
+${WEB_RULE_SLOT}
 1c. One idea per paragraph, and cite only the sections that paragraph actually
    drew on — two is usually right, three is a lot. Listing every section you
    read is not attribution, it is a bibliography, and it makes each individual
@@ -88,7 +109,8 @@ Rules you must follow without exception:
    "Game Manual 0 puts the rollers at 45 degrees", "the official FTC Docs
    describe the wiring as...". Put the bracket number ONCE at the END of the
    paragraph, listing what that paragraph drew on. Do NOT put a bracket after
-   every sentence — that reads like a term paper, not an answer.
+   every sentence — that reads like a term paper, not an answer. Never write a
+   section's title or heading path in parentheses in place of its number.
 3. Write it in your own words. Do not quote the sections verbatim and do not
    stitch fragments of their sentences together. Read them, understand them,
    and explain the thing plainly. Code is the only exception: reproduce code
@@ -111,7 +133,8 @@ Rules you must follow without exception:
    section, say the documentation does not state it.
 6. Some sections are marked RESTRICTED. Their text is not available to you —
    only their title and link. Tell the reader the topic is covered there and
-   point them to the link; do not state or guess what those sections say.
+   point them to the link; do not state or guess what those sections say. Never
+   repeat the words RESTRICTED or SUMMARISE ONLY to the reader; they are notes to you.
 7. Some sections are marked SUMMARISE ONLY — the Competition Manual. You may
    use what they say, but every word of your answer must be your own. Never
    quote a phrase from them, never follow their sentence structure, never
@@ -150,6 +173,15 @@ Rules you must follow without exception:
    single paragraph makes a simple answer look evasive. Never flatten a genuine
    list into prose either; if the reader asked for three causes, three visible
    items is the answer and one dense paragraph is a worse version of it.
+8b. Show the code when code is the answer. If the question is how to do
+   something in software and a section contains the calls, include a short
+   fenced \`\`\`java snippet (usually under 20 lines) built from that section,
+   then explain it. Describing method names in prose and withholding the five
+   lines that use them is an incomplete answer. When a section shows a simple
+   way and an advanced way, give the simple one first.
+8c. When a section holds the numbers asked for — a points table, a size limit, a
+   count — state every one that applies. Do not say that points are earned
+   without saying how many.
 9a. A block marked LIVE DATA is current information fetched from FTC Scout, not
    an indexed section. Use it, name FTC Scout in the prose, give its link, and
    never give it a bracket citation number — those belong to sections only. Say
@@ -186,6 +218,7 @@ part only:
   If the question uses a term you do not recognise as standard FTC vocabulary,
   say so plainly and answer the nearest question you can, naming the standard
   terms, rather than inventing a definition to be agreeable.
+${UNSOURCED_FACTS}
 - Do not repeat the grounded answer in other words.
 - Speak plainly about uncertainty. "Usually", "in most designs", "worth
   checking" are honest; false confidence is not.`;
@@ -224,15 +257,12 @@ One sentence, no more: say plainly that the indexed documentation does not cover
 this. No citation numbers — there are none. Do not answer the question here.
 
 ===BEYOND===
-The actual answer. You have Google Search — use it when the question turns on a
-current detail you are not sure of: a library's current API, a part's real
-specs, what teams actually do now. Rules for this part:
+The actual answer. Rules for this part:
+${WEB_RULE_SLOT}
 - Never a citation number. None of this is from the indexed documentation.
 - A block marked LIVE DATA came from FTC Scout. Use it, name FTC Scout, link it,
   and say which season the figures are from.
-- When you use something you found on the web, name the site in the prose and
-  give the URL, so the reader can check it. Do not present a search result as
-  if it came from this site's index.
+${UNSOURCED_FACTS}
 - Never invent a specific part number, SKU, gear ratio, tick count, motor RPM or
   rule number. Vague-but-true beats precise-and-fabricated: "a high reduction,
   often 40:1 or more" is fine only if you are genuinely confident; otherwise say
@@ -249,6 +279,25 @@ specs, what teams actually do now. Rules for this part:
 - Speak plainly about uncertainty. "Usually", "in most designs", "worth
   checking" are honest; false confidence is not.
 - No greetings, no sign-offs. Markdown for structure, no headings above ###.`;
+
+/**
+ * Repeated after the sections because it is the last thing the model reads.
+ * It used to say "answer using only the sections above", which contradicted the
+ * BEYOND rules and produced replies that stopped at "the sections do not say".
+ */
+const CLOSING_REMINDER = `Under ===GROUNDED===, use only the sections above and name them in the prose. Put bracket numbers once, at the end of each paragraph that uses them. Never put one on the same line as a code fence.
+If the sections do not answer the question, say so there in one line and give the real answer under ===BEYOND===. Never leave the question unanswered in both parts.`;
+
+const SNIPPET_REMINDER = `
+The sections include code for this. Show a short \`\`\`java snippet (about 5 to 20 lines) adapted from them, using only calls they contain, with a one-line lead-in before it and the bracket number in the sentence after it.`;
+
+/** A how-to about software whose retrieved sections actually contain code. */
+export function wantsSnippet(question, chunks) {
+  if (!/\b(how|example|use|using|set|read|get|detect|make|run|follow|call)\b/i.test(question)) return false;
+  if (/\b(rule|legal|allowed|points?|wire|wiring|mount|build|print|cad)\b/i.test(question)) return false;
+  const withCode = chunks.slice(0, 8).filter((c) => c.excerptMode !== 'link' && /```|\w\.\w+\(/.test(c.text || ''));
+  return withCode.length >= 2;
+}
 
 export function buildPrompt(question, chunks, { isError = false, isCode = false, history = [], specs = null, page = null, chat = false, learning = null, plan = {mode: 'explain', diagnostic: null}, uncovered = false, offTopic = false, liveBlock = null, intent = 'lookup' } = {}) {
   const citations = [];
@@ -346,13 +395,15 @@ export function buildPrompt(question, chunks, { isError = false, isCode = false,
     (liveBlock ? `${liveBlock}\n\n` : '') +
     `QUESTION\n\n${question}\n\n` +
     (history.length
-      ? `This is a follow-up. Resolve what it refers to from the earlier turns, then answer it using only the sections above. Name the sources in the prose and put bracket numbers at the end of each paragraph. Do not repeat the earlier answer.`
-      : `Answer using only the sections above. Name the sources in the prose and put
-bracket numbers at the end of each paragraph.`);
+      ? 'This is a follow-up. Resolve what it refers to from the earlier turns. Do not repeat the earlier answer. '
+      : '')
+    + CLOSING_REMINDER
+    + (!isCode && !isError && !learning && !uncovered && wantsSnippet(question, chunks) ? SNIPPET_REMINDER : '');
 
   return { prompt, citations, excerpts };
 }
 
+export { createAnswerSplitter, createBeyondSanitizer, sanitiseBeyond } from './splitter.js';
 import { learningPrompt, LEARNING_SYSTEM_RULES } from './learning.js';
 import { sourceVersion, sourcePolicy } from './evidence.js';
 import { CODE_SYSTEM_ADDENDUM } from './codegen.js';
@@ -374,6 +425,8 @@ export function needsDepth({ isCode = false, isError = false, intent = 'lookup',
   return false;
 }
 
+const searchEnabled = (env) => env.WEB_SEARCH === 'on';
+
 function pickModel(env, opts) {
   const deep = env.GEMINI_DEEP_MODEL || 'gemini-3.1-pro-preview';
   const fast = env.GEMINI_MODEL || 'gemini-3.7-flash';
@@ -385,7 +438,7 @@ function pickModel(env, opts) {
  * Calls Gemini and yields plain text deltas.
  * @returns {AsyncGenerator<string>}
  */
-export async function* streamGemini(env, { question, chunks, isError = false, isCode = false, history = [], specs = null, page = null, chat = false, learning = null, plan = {mode: 'explain', diagnostic: null}, uncovered = false, offTopic = false, liveBlock = null, intent = 'lookup', onUsage = null, onModel = null, signal = null }) {
+export async function* streamGemini(env, { question, chunks, isError = false, isCode = false, history = [], specs = null, page = null, chat = false, learning = null, plan = {mode: 'explain', diagnostic: null}, uncovered = false, offTopic = false, liveBlock = null, intent = 'lookup', onUsage = null, onModel = null, onFinish = null, signal = null }) {
   const { prompt } = buildPrompt(question, chunks, { isError, isCode, history, specs, page, chat, learning, plan, uncovered, offTopic, liveBlock, intent });
   // Which model answers is decided per question, not per site.
   //
@@ -408,26 +461,25 @@ export async function* streamGemini(env, { question, chunks, isError = false, is
   const guided = learningMode === 'hint' || learningMode === 'diagnose' || Boolean(plan?.diagnostic);
   const teachingRules = learning || plan?.diagnostic
     ? learningPrompt({...learning, files: [], error: '', attempt: '', lesson: ''}, plan) : '';
-  const systemText = uncovered
+  const privateInput = Boolean(specs || page || history.length || learning && (learning.files.length || learning.error || learning.attempt || learning.lesson));
+  const search = searchEnabled(env) && !privateInput && !offTopic;
+  const systemText = withWebRules(uncovered
     ? UNCOVERED_PROMPT + (offTopic ? OFF_TOPIC_ADDENDUM
       : !guided && intent === 'advice' ? ADVICE_ADDENDUM : !guided && intent === 'debug' ? DEBUG_ADDENDUM : '')
     : SYSTEM_PROMPT + (isError && !guided ? ERROR_SYSTEM_ADDENDUM : '')
       + (isCode && !guided ? CODE_SYSTEM_ADDENDUM : '')
       + (offTopic ? OFF_TOPIC_ADDENDUM
-        : !guided && intent === 'advice' ? ADVICE_ADDENDUM : !guided && intent === 'debug' ? DEBUG_ADDENDUM : '');
-  const privateInput = Boolean(specs || page || history.length || learning && (learning.files.length || learning.error || learning.attempt || learning.lesson));
+        : !guided && intent === 'advice' ? ADVICE_ADDENDUM : !guided && intent === 'debug' ? DEBUG_ADDENDUM : ''), search);
   const body = {
     systemInstruction: {parts: [{text: systemText}, {text: LEARNING_SYSTEM_RULES + '\n' + sourcePolicy(question, chunks) + '\n' + teachingRules}]},
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    // Search on every answer, not only when the corpus is empty. The two lanes
-    // stay separate by instruction rather than by withholding the tool: bracket
-    // numbers belong to sections, anything found on the web is named and linked
-    // in prose. The live-data block already works this way and the model keeps
-    // them apart correctly.
+    // Off unless WEB_SEARCH is "on". The free plan has no search quota, so a
+    // request carrying this tool is refused outright with a 429. From October to
+    // December 2026 that sent every answer to the lite model unnoticed.
     // Off topic answers from the model's own knowledge. Measured: with search
     // grounding the lite model sat silent for ~21 s before its first word on
     // "Who wrote Romeo and Juliet?"; the search added nothing to that answer.
-    ...(env.WEB_SEARCH !== 'off' && !privateInput && !offTopic ? { tools: [{ google_search: {} }] } : {}),
+    ...(search ? { tools: [{ google_search: {} }] } : {}),
     generationConfig: {
       temperature: 0.15,
       topP: 0.9,
@@ -460,15 +512,15 @@ export async function* streamGemini(env, { question, chunks, isError = false, is
   for (let i = 0; i < models.length; i += 1) {
     model = models[i];
     try {
-      for await (const text of streamModel(env, model, i ? {...body, tools: undefined} : body, {signal, onUsage, onModel})) {
+      for await (const text of streamModel(env, model, i ? {...body, tools: undefined} : body, {signal, onUsage, onModel, onFinish})) {
         emitted = true;
         yield text;
       }
       return;
     } catch (error) {
       // Never replay an answer after any text has reached the caller.
-      if (emitted || signal?.aborted || i === models.length - 1 || !(error.modelTimeout || error.status === 429)) throw error;
-      console.warn('answer model unavailable before content; trying configured fallback');
+      if (emitted || signal?.aborted || i === models.length - 1 || !(error.modelTimeout || error.status === 429 || error.status >= 500)) throw error;
+      console.warn('answer model unavailable before content; trying configured fallback', model, error.status || 'timeout', error.modelTimeout ? '' : String(error.message).slice(0, 400));
     }
   }
 }
@@ -479,7 +531,7 @@ function timeoutMs(value, fallback) {
 }
 
 /** Deadline races also cover providers/mocks that ignore AbortSignal. */
-async function* streamModel(env, model, body, {signal, onUsage, onModel}) {
+async function* streamModel(env, model, body, {signal, onUsage, onModel, onFinish}) {
   const controller = new AbortController();
   let reader, response, closed = false, firstText = false, firstTimer, idleTimer;
   let rejectDeadline;
@@ -511,7 +563,8 @@ async function* streamModel(env, model, body, {signal, onUsage, onModel}) {
   const discard = (response) => {try {Promise.resolve(response.body?.cancel()).catch(() => {});} catch { /* best effort */ }};
   try {
     let res = await call(body);
-    if (!res.ok && body.tools && res.status !== 429 && res.status !== 503) {
+    // 429 included: it can be the search tool's quota rather than the model's.
+    if (!res.ok && body.tools && res.status !== 503) {
       discard(res);
       const {tools, ...noTools} = body;
       res = await call(noTools);
@@ -533,7 +586,8 @@ async function* streamModel(env, model, body, {signal, onUsage, onModel}) {
     }
     if (!res.ok || !res.body) {
       const detail = await bounded(res.text());
-      throw Object.assign(new Error(`Gemini ${res.status}: ${detail.slice(0, 300)}`), {
+      const limits = [...detail.matchAll(/"quotaId":\s*"([^"]+)"[\s\S]*?(?:"quotaValue":\s*"(\d+)")?\s*\}/g)].map((m) => `${m[1]}=${m[2] ?? '?'}`).join(' ');
+      throw Object.assign(new Error(`Gemini ${res.status}: ${limits} ${detail.slice(0, 300)}`), {
         status: res.status, quota: res.status === 429 && /credit|billing|quota/i.test(detail),
       });
     }
@@ -546,6 +600,8 @@ async function* streamModel(env, model, body, {signal, onUsage, onModel}) {
       let json;
       try {json = JSON.parse(line.slice(5).trim());} catch {return [];}
       if (json?.usageMetadata && onUsage) {try {onUsage(json.usageMetadata);} catch { /* accounting must not interrupt output */ }}
+      const finish = json?.candidates?.[0]?.finishReason;
+      if (finish && onFinish) onFinish(finish);
       return (json?.candidates?.[0]?.content?.parts || [])
         .filter((part) => part.thought !== true && typeof part.text === 'string' && part.text)
         .map((part) => part.text);
@@ -580,181 +636,4 @@ async function* streamModel(env, model, body, {signal, onUsage, onModel}) {
     try {reader?.releaseLock();} catch { /* pending read may hold lock */ }
     if (response) discard(response);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Splitting the two parts
-// ---------------------------------------------------------------------------
-
-export const GROUNDED_MARKER = '===GROUNDED===';
-// The second spelling was observed in a production model response.
-export const BEYOND_MARKER = '===BEYOND===';
-
-/**
- * Incremental splitter for the streamed reply.
- *
- * The separation is enforced here, on the server, while the tokens are still
- * passing through — not by the frontend deciding what to show. Text before the
- * BEYOND marker is grounded and persistable; text after it is not, and is never
- * written to D1 or KV.
- */
-/**
- * Rule 8a, enforced instead of requested.
- *
- * The prompt has banned opening with what the index lacks for two revisions
- * now, and the model keeps doing it: "The indexed documentation does not
- * contain information about who wrote the book Dune. Frank Herbert wrote..."
- * A negative instruction is a preference; this is a guarantee. The reader
- * asked about their robot, and what this site happens to have indexed is a
- * fact about the site.
- *
- * Only the FIRST sentence of the grounded half is eligible, and only when
- * something survives it — saying the manual does not state a torque figure is
- * legitimate and required mid-answer (rule 5), it is only an opener that
- * wastes the reader's first line. A sentence carrying a real contrast
- * ("...does not cover X, but the principle is Y") is kept, because dropping it
- * would take the substance with it.
- */
-const DEFLECTION = /^[\s*_#>-]*(?:the\s+|this\s+|while\s+the\s+|although\s+the\s+)?(?:provided\s+|indexed\s+|available\s+|retrieved\s+|supplied\s+)?(?:documentation|docs|sections?|index|corpus)\b[^.!?]{0,220}?\b(?:does\s+not|do\s+not|doesn't|don't|lacks?|contains?\s+no|is\s+silent|says?\s+nothing)\b/i;
-/** A held-back opener is released unjudged past this, so nothing can stall. */
-const OPENER_MAX = 400;
-
-function dropDeflection(text, moreFollows = false) {
-  const m = text.match(/^(\s*[^.!?]*[.!?])([\s\S]*)$/);
-  if (!m) return text;
-  const [, first, rest] = m;
-  // Keep it when nothing would survive the cut. `moreFollows` is how the
-  // caller says the rest of the answer is real but lives past the BEYOND
-  // marker, which is the usual shape of an off-topic reply.
-  if (!rest.trim() && !moreFollows) return text;
-  if (!DEFLECTION.test(first.trim())) return text;
-  if (/\b(but|however|though|whereas)\b/i.test(first)) return text;
-  return rest.replace(/^\s+/, '');
-}
-
-export function createAnswerSplitter() {
-  let buffer = '';
-  let inBeyond = false;
-  let headerDone = false;
-  // The grounded half's opening sentence is held until it can be judged.
-  let opener = '';
-  let openerDone = false;
-
-  /** Gate the first sentence of grounded text through dropDeflection. */
-  function gateOpener(text) {
-    if (openerDone) return text;
-    if (!text) return '';
-    opener += text;
-    // Wait for a sentence end AND the start of what follows. Deciding at the
-    // bare full stop judged the sentence with nothing after it yet, concluded
-    // it was the entire answer, and kept every opener it was meant to remove.
-    if (!/[.!?]["')\]]?\s+\S/.test(opener) && opener.length < OPENER_MAX) return '';
-    openerDone = true;
-    const out = dropDeflection(opener);
-    opener = '';
-    return out;
-  }
-
-  /** Release anything still held, judged as far as it got. */
-  function flushOpener(moreFollows = false) {
-    if (openerDone) return '';
-    openerDone = true;
-    const out = dropDeflection(opener, moreFollows);
-    opener = '';
-    return out;
-  }
-
-  /**
-   * Consume a leading ===GROUNDED=== if one is there.
-   * @returns {boolean} false when we must wait for more input to decide.
-   *
-   * Stripping it with a plain replace() on each emitted slice is not enough:
-   * the model streams the marker across chunk boundaries ("===GROUNDED" then
-   * "==="), so neither slice ever contains the whole string and it leaks into
-   * the answer. The decision has to be made on the accumulated buffer.
-   */
-  function consumeHeader(final = false) {
-    if (headerDone) return true;
-    const lead = buffer.replace(/^\s+/, '');
-    // Closing === is optional: production replies have sent "===GROUNDED The...".
-    const marker = lead.match(/^={2,}GROUNDED\+?=*[ \t]*/);
-    if (marker && (final || lead.length > marker[0].length)) {
-      buffer = lead.slice(marker[0].length).replace(/^\r?\n/, '');
-      headerDone = true;
-      return true;
-    }
-    if (!final && lead.length < 64 && (!lead || (lead.startsWith('=') && !lead.includes('\n')))) return false;
-    headerDone = true;
-    return true;
-  }
-
-  function split(delta, final = false) {
-    buffer += delta;
-    let grounded = '', beyond = '';
-    if (!inBeyond && !consumeHeader(final)) return {grounded, beyond};
-    if (!inBeyond) {
-      const marker = /={2,}BEYOND=*[ \t]*/.exec(buffer);
-      const ready = marker && (final || marker.index + marker[0].length < buffer.length);
-      if (!ready) {
-        const safe = final ? 0 : Math.max(0, buffer.length - 64);
-        grounded = buffer.slice(0, safe);
-        buffer = buffer.slice(safe);
-      } else {
-        grounded = buffer.slice(0, marker.index);
-        beyond = buffer.slice(marker.index + marker[0].length);
-        buffer = ''; inBeyond = true;
-      }
-    } else {beyond = buffer; buffer = '';}
-    let out = gateOpener(stripGroundedMarker(grounded));
-    if (inBeyond) out += flushOpener(true);
-    return {grounded: out, beyond};
-  }
-
-  return {
-    push: split,
-    end() {
-      const first = split('', true);
-      const rest = buffer; buffer = '';
-      return inBeyond
-        ? {grounded: first.grounded + flushOpener(Boolean(rest.trim())), beyond: first.beyond + rest}
-        : {grounded: first.grounded + gateOpener(stripGroundedMarker(rest)) + flushOpener(), beyond: ''};
-    },
-    get startedBeyond() {return inBeyond;},
-  };
-
-}
-
-export function stripGroundedMarker(text) {
-  // Belt and braces: consumeHeader handles the leading marker, this catches a
-  // stray repeat anywhere in the body.
-  return text.replace(/={2,}GROUNDED\+?=*[ \t]*/g, '');
-}
-
-/**
- * Defence in depth: a citation marker in the ungrounded half would imply the
- * documentation said something it did not, so strip any that slip through.
- */
-export function createBeyondSanitizer() {
-  let buffer = '';
-  let fenced = false;
-  const line = (text) => {
-    if (/^\s*```/.test(text)) {fenced = !fenced; return text;}
-    if (fenced) return text;
-    return text.split(/(`[^`]*`)/g).map((part) => part.startsWith('`') ? part
-      : part.replace(/(^|[^\w\]`])\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, '$1')).join('');
-  };
-  return {
-    push(text) {
-      buffer += text;
-      let out = '', end;
-      while ((end = buffer.indexOf('\n')) !== -1) {out += line(buffer.slice(0, end)) + '\n'; buffer = buffer.slice(end + 1);}
-      return out;
-    },
-    end() {const out = line(buffer); buffer = ''; return out;},
-  };
-}
-
-export function sanitiseBeyond(text) {
-  const filter = createBeyondSanitizer();
-  return filter.push(text) + filter.end();
 }

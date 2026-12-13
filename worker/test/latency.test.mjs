@@ -28,7 +28,8 @@ test('the answer cache and rate limit are read while Turnstile verifies, not aft
   try {
     const pending = worker.fetch(ask({question: 'How do I reverse a motor?', turnstileToken: 't'}), env, ctx);
     while (!releaseTurnstile) await new Promise((r) => setTimeout(r, 1));
-    await new Promise((r) => setTimeout(r, 5));
+    // Turnstile is still held here, so waiting longer cannot hide a late read.
+    for (let i = 0; i < 400 && !(order.includes('cache') && order.includes('rate')); i += 1) await new Promise((r) => setTimeout(r, 5));
     assert.ok(order.includes('cache'), 'cache read started before Turnstile resolved');
     assert.ok(order.includes('rate'), 'rate-limit read started before Turnstile resolved');
     assert.ok(order.indexOf('cache') < order.indexOf('turnstile:end') || !order.includes('turnstile:end'));

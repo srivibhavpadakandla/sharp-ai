@@ -18,12 +18,13 @@ you your we our can could should would may might must will shall not no so such 
 function terms(text) {
   return new Set(
     String(text).toLowerCase()
-      .replace(/`[^`]*`/g, ' ')
       .replace(/[^a-z0-9]+/g, ' ')
       .split(/\s+/)
       .filter((w) => w.length > 3 && !STOP.has(w)),
   );
 }
+
+const shared = (claim, source) => [...claim].filter((t) => source.has(t)).length / claim.size;
 
 /** Split into sentences, keeping the citation markers attached to their claim. */
 function sentences(md) {
@@ -67,15 +68,18 @@ export function verifyCitations(answerMd, citations, textById) {
     const claim = terms(sentence.replace(/\[[\d,\s]+\]/g, ' '));
     if (claim.size < 5) continue;                 // too short to judge fairly
 
+    const claims = [claim, ...sentences(sentence).map((s) => terms(s.replace(/\[[\d,\s]+\]/g, ' '))).filter((c) => c.size >= 5)];
+
     for (const n of new Set(marks)) {
       if (!valid.has(n)) { outOfRange.add(n); continue; }
       const chunk = textById.get(byN.get(n).chunkId);
-      if (!chunk) continue;
+      // A link-only section is a title and a URL. There is no text to compare.
+      if (!chunk || byN.get(n).mode === 'link') continue;
       checked += 1;
       const source = terms(chunk);
-      let hit = 0;
-      for (const t of claim) if (source.has(t)) hit += 1;
-      const overlap = hit / claim.size;
+      // Best of the whole paragraph and any one sentence in it: a paragraph that
+      // draws on four sections shares only a quarter of its words with each.
+      const overlap = Math.max(...claims.map((c) => shared(c, source)));
       // A supported sentence reuses the section's vocabulary. The bar is
       // deliberately low: a false alarm here tells someone a correct citation
       // is wrong, which is worse than missing a real drift. A code-heavy

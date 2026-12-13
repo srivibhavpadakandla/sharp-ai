@@ -21,9 +21,12 @@ import { corsHeaders } from './cors.js';
 import { verifyFirebaseToken } from './firebase.js';
 import corpusInfo from './lib/corpus-info.json' with { type: 'json' };
 import { retrieve, retrieveMulti, chunksForUrl } from './retrieval.js';
-import { streamGemini, buildPrompt, createAnswerSplitter, stripGroundedMarker, createBeyondSanitizer, needsDepth } from './gemini.js';
+import { streamGemini, buildPrompt, createAnswerSplitter, createBeyondSanitizer, needsDepth } from './gemini.js';
+import { cleanSavedAnswer, CUT_SHORT_NOTE, endsMidSentence } from './lib/markers.js';
+import { isResultsQuestion, RESULTS_REPLY } from './lib/results.js';
+import { createCitationRepair, createCitationTidy } from './lib/cite-repair.js';
 import { classify } from './lib/topic.js';
-import { teamNumberIn, lookupTeam, describeTeam } from './lib/ftcscout.js';
+import { currentSeason, teamNumberIn, lookupTeam, describeTeam } from './lib/ftcscout.js';
 import { intentOf } from './lib/intent.js';
 import { needsEscalation, planSearch, rerank } from './agent.js';
 import { isCodeRequest, validateCode } from './codegen.js';
@@ -198,7 +201,8 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
     return json({error: error.message, limits: {files: 6, code: 16000}},
       {status: error.message === 'context-too-long' ? 413 : 400}, cors);
   }
-  const privateContext = Boolean(learning || page || specs || isFollowUp);
+  // DRY_RUN is for `wrangler dev --remote`: real answers, nothing saved or logged.
+  const privateContext = Boolean(learning || page || specs || isFollowUp || env.DRY_RUN === 'true');
   const plan = tutorPlan(question, history, learning, specs);
   // EMBED_MEMO is request-scoped: the agentic pass re-searches the original
   // question, and its embedding is already known. Nothing outlives the request.
@@ -212,7 +216,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   const maxChars = Number(env.MAX_QUESTION_CHARS || MAX_QUESTION_CHARS);
   // Keyed on the same subject retrieval used, so a deictic question cannot
   // serve one lesson's answer to another.
-  const cacheSubject = 'learning-v1: ' + (chat ? 'chat: ' : '') + retrievalQuery(question, page);
+  const cacheSubject = 'answer-v2: ' + (chat ? 'chat: ' : '') + retrievalQuery(question, page);
 
   // The answer-cache read and the anonymous rate-limit read do not depend on
   // the human check, so they run while it does. Both are reads only: nothing
@@ -250,6 +254,12 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   if (GREETING.test(question)) {
     return streamPrerendered(
       { question, answerMd: GREETING_REPLY, citations: [], excerpts: [], slug: null },
+      cors, { greeting: true },
+    );
+  }
+  if (isResultsQuestion(question)) {
+    return streamPrerendered(
+      { question, answerMd: RESULTS_REPLY, citations: [], excerpts: [], slug: null },
       cors, { greeting: true },
     );
   }
@@ -296,7 +306,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   // retrieval, so they ride along with it instead of costing a round-trip after.
   const [{ chunks, gate, stats }, teamData, pageChunks, throttled, spent] = await Promise.all([
     retrieve(retrievalEnv, query),
-    teamNo ? lookupTeam(teamNo, Number(env.FTC_SEASON || 2025)) : Promise.resolve(null),
+    teamNo ? lookupTeam(teamNo, Number(env.FTC_SEASON || currentSeason())) : Promise.resolve(null),
     // Loaded, not searched for. We know which page the student is on, so its
     // own text is fetched by URL rather than left to resemble the question
     // well enough to be retrieved. Without this, "help me with question 3"
@@ -414,7 +424,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       }
     } catch (err) {
       // The agentic layer is an improvement, never a dependency.
-      console.error('agentic pass failed, using fusion order', privateContext ? 'private request' : err.message);
+      console.error('agentic pass failed, using fusion order', privateContext ? `private request ${err.message.slice(0, 16)}` : err.message);
       finalChunks = chunks;
     }
   }
@@ -437,8 +447,9 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
 
   const { citations, excerpts } = buildPrompt(question, finalChunks, { isError, isCode, history, specs, page, chat, learning, plan, uncovered, offTopic, liveBlock, intent });
   const category = finalChunks[0]?.category || null;
-  const manualNotice = manualSnapshotNotice(question, citations);
   const regulatoryAnswer = isRegulatoryQuestion(question, citations);
+  // "Who is team 11212" is answered by FTC Scout, not by the rules it happened to match.
+  const manualNotice = liveBlock && !regulatoryAnswer ? '' : manualSnapshotNotice(question, citations);
   if (plan.needsVersion) {
     const libraryCitations = citations.filter((c) => c.sourceName.toLowerCase().includes(plan.needsVersion.toLowerCase().split(' ')[0]));
     return streamPrerendered({question,
@@ -481,6 +492,8 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
     let tokensSpent = null;
     const splitter = createAnswerSplitter();
     const beyondFilter = createBeyondSanitizer();
+    const citationRepair = createCitationRepair(citations);
+    const citationTidy = createCitationTidy();
 
     try {
       agent.deep = needsDepth({ isCode, isError, intent, question, history });
@@ -498,7 +511,10 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
         await writer.write(encoder.encode(sse('token', {t: grounded})));
       }
       let announcedBeyond = false;
-      const emit = async ({ grounded: g, beyond: b }, final = false) => {
+      const emit = async ({ grounded: raw, beyond: b }, final = false) => {
+        const lastGrounded = final || Boolean(b);
+        const repaired = citationRepair.push(raw) + (lastGrounded ? citationRepair.end() : '');
+        const g = citationTidy.push(repaired) + (lastGrounded ? citationTidy.end() : '');
         if (g) {
           grounded += g;
           await writer.write(encoder.encode(sse('token', { t: g })));
@@ -522,11 +538,21 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       let answerModel = env.GEMINI_MODEL || 'gemini-3.7-flash';
       const onModel = (model) => { answerModel = model; };
       const onUsage = (m) => { usageMeta = m; };
+      let finish = 'STOP';
+      const onFinish = (reason) => { finish = reason; };
 
-      for await (const delta of streamGemini(env, { question, chunks: finalChunks, isError, isCode, history, specs, page, chat, learning, plan, uncovered, offTopic, liveBlock, intent, onUsage, onModel, signal: request.signal })) {
+      for await (const delta of streamGemini(env, { question, chunks: finalChunks, isError, isCode, history, specs, page, chat, learning, plan, uncovered, offTopic, liveBlock, intent, onUsage, onModel, onFinish, signal: request.signal })) {
         await emit(splitter.push(delta));
       }
       await emit(splitter.end(), true);
+
+      // The model sometimes stops mid-sentence (a filter, or the output cap). The
+      // reader is told, and the fragment is never saved for the next asker.
+      const cutShort = finish !== 'STOP' || endsMidSentence(beyond.trim() || grounded);
+      if (cutShort && (grounded.trim() || beyond.trim())) {
+        console.warn('answer cut short', finish, answerModel);
+        await writer.write(encoder.encode(sse(beyond.trim() ? 'beyond' : 'token', { t: CUT_SHORT_NOTE })));
+      }
 
       // Token accounting is recorded in `finally`, after `done`, so the D1
       // write no longer delays the citecheck, evidence and done events.
@@ -561,8 +587,8 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       // The generated code is checked against the real SDK surface before the
       // reader is told it is done. Warnings only — see codegen.js.
       let validation = null;
-      if (isCode && grounded.trim()) {
-        validation = validateCode(grounded);
+      if (grounded.includes('```')) {
+        validation = validateCode(grounded, finalChunks.map((c) => c.text).join('\n'));
         if (validation.checked) {
           await writer.write(encoder.encode(sse('validation', validation)));
         }
@@ -576,7 +602,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
       // which is never persisted, so caching this would serve every later
       // asker the bare "not covered" line with the reasoning stripped out, and
       // they would never get a fresh generation. Better to regenerate.
-      if (grounded.trim() && !privateContext && !uncovered && citations.length > 0) {
+      if (grounded.trim() && !cutShort && !privateContext && !uncovered && citations.length > 0) {
         const saved = await writeAnswer(env, {
           cacheSubject,
           // Grounded only. Persisting the ungrounded half would put uncited
@@ -604,7 +630,7 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
         latencyMs: Date.now() - started,
       });
     } catch (err) {
-      console.error('ask failed', privateContext ? 'private request' : err.stack || err.message);
+      console.error('ask failed', privateContext ? `private request ${err.status || err.name}` : err.stack || err.message);
       // Degrade in place: the reader already has the sources, give them the
       // excerpt fallback rather than an error page.
       // The reason and the message must agree. They did not: the reason
@@ -651,7 +677,8 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
 /** Replays an already-known answer over the same SSE protocol the client expects. */
 function streamPrerendered(payload, cors, meta = {}) {
   const notice = manualSnapshotNotice(payload.question, payload.citations || []);
-  const answer = notice && !payload.answerMd.startsWith(notice) ? notice + '\n\n' + payload.answerMd : payload.answerMd;
+  const saved = cleanSavedAnswer(payload.answerMd);
+  const answer = notice && !saved.startsWith(notice) ? notice + '\n\n' + saved : saved;
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {
@@ -662,7 +689,7 @@ function streamPrerendered(payload, cors, meta = {}) {
         category: payload.category || null,
         ...meta,
       })));
-      controller.enqueue(encoder.encode(sse('token', { t: stripGroundedMarker(answer) })));
+      controller.enqueue(encoder.encode(sse('token', { t: answer })));
       controller.enqueue(encoder.encode(sse('evidence', {claims: buildEvidence(answer, payload.citations || [], payload.excerpts || [])})));
       controller.enqueue(encoder.encode(sse('done', { slug: null })));
       controller.close();

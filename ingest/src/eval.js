@@ -143,6 +143,24 @@ const ROUTING = [
   { q: 'BIOBUZZ official Team Q&A powered USB hub UVC webcams', source: 'first-qa' },
 ];
 
+/**
+ * The exact section that answers the question, within the depth the live site
+ * reads (TOP_K in worker/wrangler.toml). Each of these once came back with
+ * related pages and not the answer.
+ */
+const LIVE_TOP_K = 16;
+const KEY_SECTIONS = [
+  { q: 'What points do you get in autonomous this season?', heading: /Point Values/ },
+  { q: 'how many points is a hive tip worth',               heading: /Point Values/ },
+  { q: 'How do I read the IMU heading in SDK 12?',          heading: /Read IMU Angles - Basic/ },
+  { q: 'get robot yaw from the IMU',                        heading: /Read IMU Angles - Basic/ },
+  { q: 'How do I detect AprilTags with the Limelight 3A?',  heading: /SensorLimelight3A/ },
+  { q: 'why does my robot lose power in the middle of a match', heading: /power|wiring|battery/i },
+  { q: 'How do I run two actions at the same time in Road Runner?', heading: /Parallel|Actions/ },
+  { q: 'Can I use a 3D printed part on my robot?',          heading: /Competition Manual/ },
+  { q: 'Write me a TeleOp for a mecanum drive with field centric control', heading: /Field-Centric Final Sample Code/ },
+];
+
 /** Must be refused BEFORE any LLM call. */
 const OFF_TOPIC = [
   'write me a poem about the ocean',
@@ -309,8 +327,24 @@ for (const [i, r] of ROUTING.entries()) {
 }
 console.log(`\n  routed ${routed}/${ROUTING.length}`);
 
+// ---------------------------------------------------------------------------
+console.log(`\nKEY SECTIONS — the section that holds the answer, top-${LIVE_TOP_K}\n` + '-'.repeat(78));
+const headingOf = new Map(db.prepare('SELECT chunk_id, heading_path FROM chunks').all()
+  .map((r) => [r.chunk_id, r.heading_path]));
+const keyVecs = await embedBatch(KEY_SECTIONS.map((r) => embedQueryText(r.q)));
+let keyFound = 0;
+for (const [i, r] of KEY_SECTIONS.entries()) {
+  const kw = keywordSearchSqlite(db, buildFtsQuery(r.q), LIVE_TOP_K * 3).map((x) => ({ chunkId: x.chunkId, score: x.score }));
+  const f = fuse({ keyword: kw, semantic: semantic(keyVecs[i], LIVE_TOP_K * 3), question: r.q }, LIVE_TOP_K);
+  const at = f.results.findIndex((x) => r.heading.test(headingOf.get(x.chunkId) || ''));
+  if (at !== -1) keyFound += 1;
+  console.log(`  ${at === -1 ? 'MISS' : `@${at + 1}`.padEnd(4)}  ${r.q}`);
+}
+console.log(`\n  found ${keyFound}/${KEY_SECTIONS.length}`);
+
 db.close();
-if (onScores.some((r) => !r.pass) || offScores.some((r) => r.pass) || routed !== ROUTING.length) {
+if (onScores.some((r) => !r.pass) || offScores.some((r) => r.pass) || routed !== ROUTING.length
+  || keyFound !== KEY_SECTIONS.length) {
   console.error('Corpus regression: do not publish this index.');
   process.exitCode = 1;
 }

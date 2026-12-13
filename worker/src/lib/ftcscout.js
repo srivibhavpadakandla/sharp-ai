@@ -21,6 +21,11 @@ export function teamNumberIn(question) {
   return Number.isInteger(n) && n > 0 && n <= 99999 ? n : null;
 }
 
+/** FTC seasons are named for the year they start, and start in September. */
+export function currentSeason(now = new Date()) {
+  return now.getUTCMonth() >= 8 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+}
+
 const get = async (path, ms = 4000) => {
   try {
     const res = await fetch(`${BASE}${path}`, {

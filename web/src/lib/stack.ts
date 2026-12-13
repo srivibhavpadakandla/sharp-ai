@@ -32,7 +32,6 @@ export const STACK: ToolGroup[] = [
     {name: 'Cloudflare Pages', url: 'https://pages.cloudflare.com', does: 'Serves this site.'},
     {name: 'Cloudflare Workers', url: 'https://workers.cloudflare.com', does: 'Takes your question, runs the search and streams the answer back.'},
     {name: 'Workers KV', url: 'https://developers.cloudflare.com/kv/', does: 'Remembers recent answers and keeps count of the daily limit.'},
-    {name: 'Turnstile', url: 'https://www.cloudflare.com/products/turnstile/', does: 'Keeps bots out without a puzzle.'},
     {name: 'GitHub Actions', url: 'https://github.com/features/actions', does: 'Publishes each update.'},
   ]},
   {title: 'What you see', tools: [

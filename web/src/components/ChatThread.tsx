@@ -5,6 +5,7 @@ import ChatTurn from './ChatTurn';
 import ConversationHistory from './ConversationHistory';
 import SourceCard from './SourceCard';
 import SpotlightCard from './bits/SpotlightCard';
+import Sweep from './Sweep';
 import { ask } from '../lib/ask';
 import { blankTurn, type Turn, type SeedTurn } from '../lib/chat-types';
 import { loadConversations, saveConversations, conversationMarkdown, contextHistory, type Conversation } from '../lib/conversations';
@@ -221,7 +222,7 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
             {turns.map((t, i) => <ChatTurn key={t.id} turn={t} index={i} isActive={i === active} onFocus={() => setActive(i)} patch={patch} onRetry={() => send(t.question, t.id)} onFollowUp={send} disabled={busy} />)}
             {!turns.length && <div className="chat__empty">
               <img className="chat__logo" src="/logo.svg?v=5" alt="" width="64" height="64" />
-              <h1 className="blur-in">{'What are you working on?'.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${i * 70}ms` }}>{w} </span>)}</h1>
+              <h1><Sweep text="What are you" em="working on?" /></h1>
               <p>Answers for your FTC robot, with the documentation beside them.</p>
             </div>}
           </div>
@@ -248,7 +249,7 @@ export default function ChatThread({ initialQuestion = '', endpoint = '/api/ask'
           </div>
         </div>
         {anyCitations && sourcesOpen && <aside className="chat__rail" id="chat-sources" ref={railRef} aria-label="Answer sources">
-          <div className="chat__railhead"><div><span className="eyebrow">Source notebook</span><p>Check the evidence.</p></div><span className="chat__count">{activeTurn?.citations.length || 0}</span><button className="chat-action rail-close" type="button" aria-label="Close sources" onClick={() => setSourcesOpen(false)}>×</button></div>
+          <div className="chat__railhead"><div><h2>Source notebook</h2><p>Check the evidence.</p></div><span className="chat__count">{activeTurn?.citations.length || 0}</span><button className="chat-action rail-close" type="button" aria-label="Close sources" onClick={() => setSourcesOpen(false)}>×</button></div>
           {activeTurn?.citations.length ? activeTurn.citations.map((c) => <SourceCard key={c.chunkId} citation={c} text={activeTurn.excerpts.find((e) => e.chunkId === c.chunkId)?.text} active={activeCite === c.n} onEnter={() => setActiveCite(c.n)} />)
             : <p className="chat__railempty">Select a response to read its sources.</p>}
         </aside>}

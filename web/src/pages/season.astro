@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Sweep from '../components/Sweep.tsx';
 import { SEASON, ANGLES, GAME_SHAPE } from '../lib/season';
 import { MANUAL_CHANGES, CHANGE_COUNT } from '../lib/manualChanges';
 import { API_BASE, MANUAL_VERSION, CORPUS_UPDATED } from '../lib/config';
@@ -19,9 +20,8 @@ const sections = manual?.sectionCount ?? null;
   title={`${SEASON.game} ${SEASON.years} — Sharp AI`}
   description={`What the ${SEASON.years} FIRST Tech Challenge manual actually says about ${SEASON.game} — the game, the scoring and the robot rules, every answer cited.`}
 >
-  <section class="wrap prose-page">
-    <p class="eyebrow">Season</p>
-    <h1>{SEASON.game} is here.</h1>
+  <section class="wrap page-head prose-page">
+    <h1><Sweep text={SEASON.game} em="is here." /></h1>
     <p class="lede">
       {SEASON.years} is <strong>{SEASON.first}</strong>, and the <em>FIRST</em> Tech Challenge game
       inside it is <strong>{SEASON.game}</strong> presented by {SEASON.presentedBy}. {SEASON.theme}

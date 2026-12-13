@@ -242,11 +242,14 @@ export default function PathSim() {
     ctx.clearRect(0, 0, css, css);
 
     const style = getComputedStyle(document.documentElement);
-    const accent = style.getPropertyValue('--accent').trim() || '#6edb9a';
-    const ink = style.getPropertyValue('--ink').trim() || '#e9edf2';
-
-    ctx.fillStyle = 'rgba(255,255,255,0.02)';
-    ctx.fillRect(0, 0, css, css);
+    const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+    const accent = token('--accent', '#6edb9a');
+    const ink = token('--ink', '#e9eef4');
+    const warn = token('--warn', '#e08b6b');
+    const paper = token('--paper', '#0b0e12');
+    // The tokens are six-digit hex, so opacity is two more digits.
+    const fade = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+    const FONT = "'IBM Plex Mono', ui-monospace, monospace";
 
     // A field image sits under everything, scaled to the tile grid. Read from a
     // local file and never uploaded, so an unreleased field render stays put.
@@ -256,14 +259,14 @@ export default function PathSim() {
       ctx.globalAlpha = 1;
     }
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.strokeStyle = fade(ink, 0.13);
     ctx.lineWidth = 1;
     for (let i = 0; i <= FIELD_IN / TILE_IN; i += 1) {
       const p = i * TILE_IN * k;
       ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, css); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(css, p); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.strokeStyle = fade(ink, 0.28);
     ctx.strokeRect(0.5, 0.5, css - 1, css - 1);
 
     // --- alliance areas and perimeter -------------------------------------
@@ -273,14 +276,14 @@ export default function PathSim() {
     if (tape) {
       // Tape, drawn at its real 1in width. Colours are the site's, not the
       // vinyl's, so it reads on both themes.
-      const TAPE = { white: 'rgba(255,255,255,0.62)', red: 'rgba(224,90,74,0.75)', blue: 'rgba(74,144,226,0.75)' };
+      const TAPE = { white: fade(ink, 0.62), red: 'rgba(224,90,74,0.75)', blue: 'rgba(74,144,226,0.75)' };
       ctx.lineCap = 'butt';
       ctx.lineWidth = Math.max(1.5, 1 * k);
       for (const t of tape) {
         ctx.strokeStyle = TAPE[t.c];
         ctx.beginPath(); ctx.moveTo(X(t.x1), Y(t.y1)); ctx.lineTo(X(t.x2), Y(t.y2)); ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.strokeStyle = fade(ink, 0.28);
       ctx.lineWidth = 1;
       ctx.strokeRect(0.5, 0.5, css - 1, css - 1);
     } else if (field !== 'grid') {
@@ -292,7 +295,7 @@ export default function PathSim() {
       };
       if (field === 'diamond') {
         const m = FIELD_IN / 2;
-        ctx.strokeStyle = 'rgba(255,255,255,0.30)'; ctx.lineWidth = 2;
+        ctx.strokeStyle = fade(ink, 0.3); ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(X(m), Y(FIELD_IN)); ctx.lineTo(X(FIELD_IN), Y(m));
         ctx.lineTo(X(m), Y(0)); ctx.lineTo(X(0), Y(m)); ctx.closePath(); ctx.stroke();
@@ -304,22 +307,22 @@ export default function PathSim() {
         wall(0, FIELD_IN, FIELD_IN, FIELD_IN, inverted ? RED : BLUE);
       }
       // The origin the field coordinate system is defined around.
-      ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = fade(ink, 0.34); ctx.lineWidth = 1;
       const c0 = FIELD_IN / 2;
       ctx.beginPath(); ctx.moveTo(X(c0 - 4), Y(c0)); ctx.lineTo(X(c0 + 4), Y(c0)); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(X(c0), Y(c0 - 4)); ctx.lineTo(X(c0), Y(c0 + 4)); ctx.stroke();
     }
 
     for (const o of obstacles) {
-      ctx.fillStyle = 'rgba(255,143,107,0.14)';
-      ctx.strokeStyle = 'rgba(255,143,107,0.7)';
+      ctx.fillStyle = fade(warn, 0.14);
+      ctx.strokeStyle = fade(warn, 0.7);
       ctx.lineWidth = 1.5;
       const x = X(o.x);
       const y = Y(o.y + o.h);
       ctx.fillRect(x, y, o.w * k, o.h * k);
       ctx.strokeRect(x, y, o.w * k, o.h * k);
-      ctx.fillStyle = 'rgba(255,190,167,0.85)';
-      ctx.font = '500 10px system-ui, sans-serif';
+      ctx.fillStyle = warn;
+      ctx.font = `500 11px ${FONT}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText(o.name, x + 4, y + 4);
     }
@@ -328,7 +331,7 @@ export default function PathSim() {
     if (sel) {
       const leg = sel.kind === 'control' ? sel.leg : Math.min(sel.i, model.segments.length - 1);
       if (leg >= 0 && model.segments[leg]?.control.length) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.strokeStyle = fade(ink, 0.3);
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         legPoints(model, leg).forEach((p, i) => (i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y))));
@@ -368,7 +371,7 @@ export default function PathSim() {
 
     model.segments.forEach((seg, leg) => {
       seg.control.forEach((c) => {
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillStyle = fade(ink, 0.6);
         ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), 5, 0, Math.PI * 2); ctx.fill();
       });
     });
@@ -377,13 +380,13 @@ export default function PathSim() {
       const on = sel?.kind === 'point' && sel.i === i;
       ctx.fillStyle = on ? accent : ink;
       ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), on ? 8 : 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0b0e12';
-      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.fillStyle = paper;
+      ctx.font = `600 11px ${FONT}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(i + 1), X(p.x), Y(p.y));
       // heading tick
       const h = (p.heading * Math.PI) / 180;
-      ctx.strokeStyle = on ? accent : 'rgba(255,255,255,0.5)';
+      ctx.strokeStyle = on ? accent : fade(ink, 0.5);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(X(p.x), Y(p.y));
@@ -402,7 +405,7 @@ export default function PathSim() {
         const gc = robotCorners(gp, dims.w, dims.l);
         const hit = obstacles.some((o) => hitsObstacle(gc, o))
           || gc.some((q) => q.x < 0 || q.x > FIELD_IN || q.y < 0 || q.y > FIELD_IN);
-        ctx.strokeStyle = hit ? 'rgba(255,143,107,0.55)' : 'rgba(110,219,154,0.16)';
+        ctx.strokeStyle = hit ? fade(warn, 0.55) : fade(accent, 0.16);
         ctx.beginPath();
         gc.forEach((q, i) => (i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))));
         ctx.closePath();
@@ -413,14 +416,14 @@ export default function PathSim() {
     if (total > 0.5 && reveal.current > 0.98) {
       const pose = poseAtLength(model, table, atDistance);
       const corners = robotCorners(pose, dims.w, dims.l);
-      ctx.fillStyle = 'rgba(110,219,154,0.16)';
+      ctx.fillStyle = fade(accent, 0.16);
       ctx.strokeStyle = accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       corners.forEach((c, i) => (i ? ctx.lineTo(X(c.x), Y(c.y)) : ctx.moveTo(X(c.x), Y(c.y))));
       ctx.closePath(); ctx.fill(); ctx.stroke();
       // front edge, so the heading is unambiguous
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.strokeStyle = ink; ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(X(corners[0].x), Y(corners[0].y));
       ctx.lineTo(X(corners[1].x), Y(corners[1].y));
@@ -443,7 +446,8 @@ export default function PathSim() {
   useEffect(() => {
     const on = () => draw();
     window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
+    window.addEventListener('themechange', on);
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('themechange', on); };
   }, [draw]);
 
   const toField = (e: React.PointerEvent) => {

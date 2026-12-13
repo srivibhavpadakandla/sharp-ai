@@ -1,13 +1,4 @@
 /* Styles for the React Bits-style pieces in this folder. */
-.shiny-text {
-  color: transparent;
-  background: linear-gradient(100deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%) 0 0 / 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: shiny-sweep 2.4s linear infinite;
-}
-@keyframes shiny-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-
 .spotlight-card {
   --sx: 50%; --sy: 50%;
   position: relative; overflow: hidden; isolation: isolate;
@@ -27,6 +18,5 @@
 .spotlight-card:disabled { opacity: .5; cursor: default; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .shiny-text { animation: none; color: var(--ink-3); background: none; }
   .spotlight-card, .spotlight-card:hover { transition: none; transform: none; }
 }

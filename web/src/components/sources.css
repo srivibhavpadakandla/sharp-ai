@@ -78,6 +78,7 @@
   padding-bottom: 1px;
   transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
 }
+.src__link + .src__link { margin-left: 0.9rem; }
 .src__link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
 .av__empty { font-size: 0.86rem; color: var(--ink-3); }
@@ -96,7 +97,6 @@
   max-width: var(--measure);
 }
 .beyond__head { display: flex; align-items: center; gap: 0.5rem; }
-.beyond__head .eyebrow { color: var(--ink-3); }
 .beyond__head::after {
   content: '';
   flex: 1;

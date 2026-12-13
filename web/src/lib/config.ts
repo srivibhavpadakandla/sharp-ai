@@ -37,6 +37,7 @@ export const SDK_VERSION = corpus.sdkVersion;
 
 /** Indexed section count. Update with the ingest, not by editing prose. */
 export const CORPUS_SECTIONS = corpus.sections;
+export const SOURCE_NAMES = corpus.sources.map((s) => s.name);
 
 /**
  * When the corpus was last rebuilt. Surfaced in the footer because the index

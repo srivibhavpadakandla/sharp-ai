@@ -2,25 +2,30 @@
 import { CORPUS_SECTIONS, CORPUS_UPDATED, SDK_VERSION, MANUAL_VERSION } from '../lib/config';
 import corpus from '../../../worker/src/lib/corpus-info.json';
 import Base from '../layouts/Base.astro';
+import Kg from '../components/Kg.astro';
+import Sweep from '../components/Sweep.tsx';
 export const prerender = true;
 ---
 <Base
   title="About Sharp AI"
   description="How Sharp AI indexes FIRST Tech Challenge documentation, what it will and will not answer, and why it carries no advertising."
 >
-  <section class="wrap ab">
-    <p class="eyebrow">About</p>
-    <h1>Where the answers come from.</h1>
-
-    <div class="ab__body prose">
-      <p class="serif-lede">
+  <header class="wrap page-head ab__head">
+    <div>
+      <h1><Sweep text="Where the answers" em="come from." /></h1>
+      <p>
         Sharp AI searches FTC documentation and then writes up what it found.
         Retrieved sections appear beside the answer so you can inspect its support.
         It can also offer general engineering reasoning, which is shown separately
         as uncited and unverified. A source link or wording match is not proof
         that a generated claim is correct.
       </p>
+    </div>
+    <Kg />
+  </header>
 
+  <section class="wrap ab">
+    <div class="ab__body prose">
       <h2>What is indexed</h2>
       <p>
         {CORPUS_SECTIONS.toLocaleString()} sections across {corpus.sources.length} sources, refreshed {CORPUS_UPDATED}. The big ones are the official
@@ -112,10 +117,13 @@ export const prerender = true;
 </Base>
 
 <style>
-  .ab { padding: clamp(3rem, 7vw, 5.5rem) 0 2rem; max-width: 52rem; }
-  .ab h1 { margin: 0.8rem 0 1.8rem; max-width: 14ch; }
+  .ab__head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
+  .ab__head h1 { font-size: clamp(2.5rem, 4.7vw, 4rem); }
+  .ab__head p { max-width: 38rem; color: var(--ink-2); font-size: 1.12rem; }
+  .ab__head :global(.bot) { width: 100%; }
+  .ab { padding-top: 2rem; padding-bottom: 3rem; }
+  @media (max-width: 60rem) { .ab__head { grid-template-columns: minmax(0, 1fr); } .ab__head :global(.bot) { max-width: 26rem; } }
   .ab__body { max-width: 40rem; }
-  .ab__body .serif-lede { margin-bottom: 2rem; }
   .ab__coverage { overflow-x: auto; }
   .ab__coverage table { width: 100%; font-size: .8rem; border-collapse: collapse; }
   .ab__coverage { margin-bottom: 2rem; }

@@ -1,22 +1,30 @@
 import AnswerEvidence from './AnswerEvidence';
-import ShinyText from './bits/ShinyText';
-import { useEffect, useMemo, useState } from 'react';
+import CallChip from './bits/CallChip';
+import LatticeLoader from './bits/LatticeLoader';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { API_BASE } from '../lib/config';
 import { renderMarkdown } from '../lib/markdown';
 import { answerMarkdown } from '../lib/conversations';
 import type { Turn } from '../lib/chat-types';
 
-export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetry, onFollowUp, disabled }: {
+export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetry, onFollowUp, disabled, found }: {
   turn: Turn; index: number; isActive: boolean; onFocus: () => void;
   patch: (id: number, fn: (t: Turn) => Partial<Turn>) => void;
   onRetry: () => void;
   onFollowUp: (question: string) => void;
   disabled: boolean;
+  /** Sections the search returned, when fewer than that are shown: the home page demo. */
+  found?: number;
 }) {
   const html = useMemo(
     () => renderMarkdown(turn.answer, turn.citations.length),
     [turn.answer, turn.citations.length],
   );
+  // A saved turn was never timed here, so its chip carries no clock.
+  const live = useRef(turn.status === 'thinking').current;
+  const sections = found ?? turn.citations.length;
+  const searching = turn.status === 'thinking';
+  const waiting = searching || (turn.status === 'streaming' && !turn.answer && !turn.beyond);
   const [copied, setCopied] = useState(false);
   const copyAnswer = async () => {
     try { await navigator.clipboard.writeText(answerMarkdown(turn)); setCopied(true); }
@@ -38,13 +46,15 @@ export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetr
       <div className="turn__reply">
         {turn.notice && <p className="turn__notice">{turn.notice}</p>}
 
-        <div className="turn__identity"><img className="turn__mark" src="/logo.svg?v=5" alt="" width="18" height="18" /> Sharp AI</div>
-        {(turn.status === 'thinking' || (turn.status === 'streaming' && !turn.answer && !turn.beyond)) && (
-          <div className="turn__thinking" role="status">
-            <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
-            <ShinyText text={turn.status === 'streaming' ? 'Writing your answer…' : 'Finding the right documentation…'} />
-          </div>
-        )}
+        <div className="turn__identity"><span className="turn__mark" aria-hidden="true" /> Sharp AI
+          {(searching || turn.citations.length > 0) && <CallChip className="turn__search" icon="search" name="Search"
+            argument={searching ? 'FTC documentation' : `${sections} ${sections === 1 ? 'section' : 'sections'}`}
+            status={searching ? 'running' : 'done'} showTimer={live && !found} expectedMs={3000} size={30} radius={15}
+            surfaceColor="transparent" progressColor="var(--accent)" progressOpacity={0.22} doneColor="var(--accent)" errorColor="var(--warn)" />}
+        </div>
+        {waiting && <LatticeLoader className="turn__thinking" key={turn.status} pattern={searching ? 'snake' : 'sweep'} grid={searching ? 3 : 4}
+          shape="square" color="var(--accent)" cellSize={searching ? 6 : 4} fontSize={15} showTimer={false}
+          label={searching ? 'Finding the right documentation' : 'Writing your answer'} />}
 
         {turn.agent?.escalated && (
           <p className="turn__agent" title={turn.agent.interpretation || undefined}>
@@ -160,7 +170,7 @@ export default function ChatTurn({ turn, index, isActive, onFocus, patch, onRetr
 
         {turn.beyond.trim() && (
           <section className="beyond">
-            <header className="beyond__head"><span className="eyebrow">Beyond the documentation</span></header>
+            <header className="beyond__head"><h2>Beyond the documentation</h2></header>
             <p className="beyond__warn">
               Not from the indexed sources. General engineering reasoning —
               uncited, unverified, and not included in saved chats.

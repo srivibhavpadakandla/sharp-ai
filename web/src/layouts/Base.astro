@@ -1,7 +1,9 @@
 ---
 import '../styles/global.css';
 import '../styles/glass.css';
-import { SITE_URL, SITE_NAME, SDK_VERSION, CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
+import '../styles/shell.css';
+import '../styles/live.css';
+import { SITE_URL, SITE_NAME, SDK_VERSION, MANUAL_VERSION, CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
 import HeaderSearch from '../components/HeaderSearch.astro';
 
 interface Props {
@@ -20,7 +22,7 @@ const here = Astro.url.pathname.replace(/\/$/, '') || '/';
 const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).href;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bare={bare ? '' : undefined}>
 <head>
   <script is:inline>
     /* Runs before first paint: a theme applied from a module or an island
@@ -60,145 +62,38 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
   <link rel="icon" href="/favicon.png?v=5" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=5" />
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  <slot name="head" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-head">
-    <div class="wrap">
-      <a href="/" class="wordmark">
-        <img src="/logo.svg?v=5" alt="" width="26" height="26" class="wordmark__mark" />
-        Sharp<em>AI</em>
-      </a>
-      <HeaderSearch />
-      <div class="site-head__end">
-      <nav id="site-nav">
-        {NAV.map(([href, label]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{label}</a>)}
-      </nav>
-      <div class="site-head__tools">
-        <button id="theme-toggle" type="button" class="themeswitch"
-          aria-label="Switch between light and dark" title="Light / dark">
-          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" class="themeswitch__sun">
-            <circle cx="8" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <path d="M8 .9v2.0M8 13.1v2.0M.9 8h2.0M13.1 8h2.0M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13"
-              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
-          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" class="themeswitch__moon">
-            <path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6 5.9 5.9 0 1 0 13.4 9.6Z"
-              fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-          </svg>
-        </button>
-        <button id="nav-toggle" type="button" class="navtoggle"
-          aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
-      </div>
-    </div>
+  {here !== '/path' && <canvas class="aurora" aria-hidden="true"></canvas>}
+  <header class="nav glass">
+    <a class="nav__brand" href="/"><span class="nav__mark" aria-hidden="true"></span><span>Sharp <b>AI</b></span></a>
+    <HeaderSearch />
+    <nav class="nav__links" aria-label="Main">{NAV.map(([href, label]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{label}</a>)}</nav>
+    <button class="nav__round" id="theme-toggle" type="button" aria-label="Switch between light and dark">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4Z" fill="currentColor" /></svg>
+    </button>
+    <details class="nav__menu">
+      <summary>Menu</summary>
+      <nav aria-label="Menu">{NAV.map(([href, label]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{label}</a>)}</nav>
+    </details>
   </header>
 
   <main id="main" tabindex="-1"><slot /></main>
 
-  {!bare && <footer class="site-foot">
-    <div class="wrap">
-      <div class="cols">
-        <div class="foot-brand">
-          <a href="/" class="wordmark"><img src="/logo.svg?v=5" alt="" width="22" height="22" class="wordmark__mark" />Sharp<em>AI</em></a>
-          <p>Made by <strong>Sharpe Face Robotics</strong>.</p>
-          <nav class="foot-nav" aria-label="Footer">
-            <a href="/chat">Chat</a><a href="/season">Season</a><a href="/path">Path planner</a>
-            <a href="/cad">CAD</a><a href="/sources">Sources</a><a href="/about">About</a>
-          </nav>
-        </div>
-        <div>
-          <p class="eyebrow">Licences</p>
-          <p>{'Answers come from indexed FIRST Tech Challenge documentation: '}<a href="https://gm0.org" rel="noopener">Game Manual 0</a>{', used under '}<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>{', and the official '}<a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>{', used under BSD 3-Clause.'}</p>
-          <p class="foot-muted">Because Game Manual 0 is licensed non-commercially, this site carries no advertising, no paid tier and no sponsorship. It never will.</p>
-        </div>
-        <div>
-          <p class="eyebrow">Indexed sources</p>
-          <p><strong>Read in full</strong><br /><a href="https://gm0.org" rel="noopener">Game Manual 0</a> · CC BY-NC 4.0<br /><a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a> · BSD 3-Clause</p>
-          <p class="foot-muted"><strong>Indexed by link only:</strong> REV, Road Runner, CTRL ALT FTC, FTCLib, SolversLib, NextFTC, Limelight. No open licence is published, so their text is never copied here. FTC SDK {SDK_VERSION}: API reference and sample OpModes.</p>
-          <p class="foot-muted">{CORPUS_SECTIONS.toLocaleString()} sections · last indexed {CORPUS_UPDATED}</p>
-        </div>
-      </div>
-      <p class="disclaimer">
-        {'Sharp AI is an unofficial, independent project. It is not affiliated with or endorsed by '}<em>FIRST</em>{'. Answers are generated by a language model from retrieved documentation and '}<strong>can be wrong</strong>{'. Always verify against the linked source, and against the official Game Manual for anything rules-related before you act on it.'}
-      </p>
+  {!bare && <footer class="foot">
+    <div>
+      <a class="nav__brand" href="/"><span class="nav__mark" aria-hidden="true"></span><span>Sharp <b>AI</b></span></a>
+      <p>Made by <strong>Sharp Face Robotics</strong>,<br />FTC 30450, Emerald High School.</p>
+      <p>{CORPUS_SECTIONS.toLocaleString()} sections, indexed {CORPUS_UPDATED}.<br />SDK {SDK_VERSION}, manual {MANUAL_VERSION}.</p>
     </div>
+    <div>
+      <p><a href="https://gm0.org" rel="noopener">Game Manual 0</a>{' is used under '}<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>{', and the official '}<a href="https://ftc-docs.firstinspires.org" rel="noopener">FTC Docs</a>{' under BSD 3-Clause. This site carries no advertising, no paid tier and no sponsorship, and never will.'}</p>
+      <p>REV, Road Runner, CTRL ALT FTC, FTCLib, SolversLib, NextFTC and Limelight are indexed by link only; their text is never copied here.</p>
+    </div>
+    <p>{'Sharp AI is an unofficial, independent project. It is not affiliated with or endorsed by '}<em>FIRST</em>{'. Answers are generated by a language model from retrieved documentation and '}<strong>can be wrong</strong>{'. Always check the linked source, and the official Game Manual for anything about rules, before you act on it.'}</p>
   </footer>}
-  <script is:inline>
-    (function () {
-      var root = document.documentElement;
-      var btn = document.getElementById('nav-toggle');
-      var nav = document.getElementById('site-nav');
-      if (!btn || !nav) return;
-      /* Everything the drawer covers. Marked inert while it is open so that
-         tabbing cannot walk out of the menu into the page behind it — which it
-         did: four presses of Tab landed on the hero buttons with the drawer
-         still over them. inert also hides that content from assistive tech,
-         which a visual overlay alone does not. */
-      var behind = function () {
-        return [document.getElementById('main'), document.querySelector('footer'),
-                document.querySelector('.hsearch'), document.querySelector('.wordmark'),
-                /* The skip link too: it targets #main, which is inert while the
-                   drawer is open, so following it would send focus nowhere. */
-                document.querySelector('.skip')]
-          .filter(Boolean);
-      };
-      var set = function (open) {
-        root.dataset.nav = open ? 'open' : 'closed';
-        btn.setAttribute('aria-expanded', String(open));
-        /* Hold the page still behind the drawer; a menu that scrolls the page
-           underneath it is the classic mobile-nav bug. */
-        document.body.style.overflow = open ? 'hidden' : '';
-        behind().forEach(function (el) {
-          if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert');
-        });
-        if (open) { var first = nav.querySelector('a'); if (first) first.focus(); }
-        else if (document.activeElement === document.body) { btn.focus(); }
-      };
-      set(false);
-      btn.addEventListener('click', function () { set(root.dataset.nav !== 'open'); });
-      nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
-      addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { set(false); btn.focus(); return; }
-        if (e.key !== 'Tab' || root.dataset.nav !== 'open') return;
-        /* Wrap Tab inside the drawer and the bar. inert on the content behind
-           marks it correctly for assistive tech but Chromium still let Tab
-           reach the skip link, and following that lands focus in an inert
-           #main — nowhere. This is deterministic. */
-        var stops = [].slice.call(nav.querySelectorAll('a')).concat([
-          document.getElementById('theme-toggle'), btn]).filter(Boolean);
-        if (!stops.length) return;
-        var i = stops.indexOf(document.activeElement);
-        var next = e.shiftKey
-          ? (i <= 0 ? stops.length - 1 : i - 1)
-          : (i === -1 || i === stops.length - 1 ? 0 : i + 1);
-        e.preventDefault();
-        stops[next].focus();
-      });
-      /* Rotating to landscape can cross the breakpoint with the drawer open,
-         which would leave the body locked and the desktop nav already showing. */
-      addEventListener('resize', function () { if (innerWidth > 1088) set(false); });
-    })();
-    document.getElementById('theme-toggle')?.addEventListener('click', function () {
-      var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem('theme', next); } catch (e) {}
-      /* The CAD viewer draws with WebGL and cannot read a CSS variable, so it
-         is told rather than left looking like the one dark hole in a light page. */
-      window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
-    });
-  </script>
-  <script>
-    // Soft cards: the hover light follows the pointer (React Bits SpotlightCard idea).
-    document.addEventListener('pointermove', (e) => {
-      const card = (e.target as Element | null)?.closest?.<HTMLElement>('.soft-card, .cell');
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--sx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--sy', `${e.clientY - r.top}px`);
-    }, { passive: true });
-  </script>
+  <script>import '../scripts/site';</script>
 </body>
 </html>

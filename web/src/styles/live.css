@@ -1,0 +1,52 @@
+/* Everything that moves on every page: the light behind it, the mouse, page changes,
+   sections rising in. Each part switches itself off under reduced motion. */
+
+/* --- the light behind the page --------------------------------------------------------- */
+.aurora { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+.aurora[data-on] { opacity: 1; }
+[data-aurora] body::after { opacity: 0.5; }
+
+/* --- the mouse (scripts/cursor.ts; keep NATIVE there in step with this list) -------------- */
+html[data-aim], html[data-aim] *:not(input, textarea, select, iframe, .sim__field, .sim__field *, .cad__stage, .cad__stage *) { cursor: none !important; }
+body > .aim { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; --aim: #6edb9a; --dot: #fff; opacity: 0; transition: opacity 0.18s; contain: strict; }
+[data-theme="light"] .aim { --aim: #0b7a49; --dot: #12171d; }
+.aim[data-on] { opacity: 1; }
+.aim > i { position: absolute; left: 0; top: 0; width: 9px; height: 9px; border: solid var(--dot); border-width: 1.5px 0 0 1.5px; transform-origin: 0 0; will-change: transform; opacity: 0.45; transition: opacity 0.3s, border-color 0.3s; }
+.aim[data-locked] > i { opacity: 1; border-color: var(--aim); }
+.aim > b { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 60%, transparent); will-change: transform; }
+.aim__spark { position: absolute; left: 0; top: 0; }
+.aim__spark i { position: absolute; left: -0.5px; top: 0; width: 1px; height: 26px; transform-origin: 50% 0; }
+.aim__spark i::before { content: ''; position: absolute; inset: 0; border-radius: 2px; background: var(--aim); animation: spark 0.5s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+@keyframes spark { from { transform: translateY(8px) scaleY(0.32); opacity: 1; } to { transform: translateY(24px) scaleY(0); transform-origin: 50% 0; opacity: 0.4; } }
+
+/* --- going from page to page -------------------------------------------------------------- */
+@view-transition { navigation: auto; }
+.nav { view-transition-name: nav; }
+::view-transition-group(nav) { z-index: 2; }
+::view-transition-old(root) { animation: page-out 0.2s ease both; }
+::view-transition-new(root) { animation: page-in 0.7s 0.04s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes page-out { to { opacity: 0; translate: 0 -6px; } }
+@keyframes page-in { from { opacity: 0; translate: 0 16px; } }
+/* Changing theme uses the same machinery, but opens as a circle from the button. */
+[data-theming] .nav { view-transition-name: none; }
+[data-theming]::view-transition-old(root) { animation: none; }
+[data-theming]::view-transition-new(root) { animation: theme-open 0.75s cubic-bezier(0.5, 0, 0.1, 1) both; mix-blend-mode: normal; }
+@keyframes theme-open { from { clip-path: circle(0 at var(--tx) var(--ty)); } to { clip-path: circle(150vmax at var(--tx) var(--ty)); } }
+
+/* --- sections rise as they arrive. `translate` and `scale`, so hover's transform still works -- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cards > *, .watch .demo, .route, .facts dl > *, .prose-page .soft-card, .source-directory, .foot > * {
+      animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 16rem);
+    }
+    .cards > :nth-child(4n + 2), .facts dl > :nth-child(2) { animation-range-end: entry min(100%, 19rem); }
+    .cards > :nth-child(4n + 3), .facts dl > :nth-child(3) { animation-range-end: entry min(100%, 22rem); }
+    .cards > :nth-child(4n) { animation-range-end: entry min(100%, 25rem); }
+  }
+}
+@keyframes rise { from { opacity: 0; translate: 0 2.5rem; scale: 0.985; } to { opacity: 1; translate: 0 0; scale: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .aurora { transition: none; }
+}

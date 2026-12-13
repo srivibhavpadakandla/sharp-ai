@@ -59,6 +59,38 @@ What was taken, and what was changed:
 
 ---
 
+Call Chip, Lattice Loader, Rubber Segment (the search chip, the waiting
+animation and the example switcher in the chat) and Spotlight Card
+    https://reactbits.dev
+    Copyright (c) 2026 David Haz
+    MIT + Commons Clause License Condition v1.0
+
+    Vendored at web/src/components/bits/ and used as part of this free site,
+    on the same terms as Strands below.
+
+    Depends on motion (MIT), https://github.com/motiondivision/motion
+    and Hugeicons free icons (MIT), https://github.com/hugeicons/hugeicons
+
+
+---
+
+Target Cursor and Click Spark (the mouse), Glass Surface (the bending glass),
+Border Glow (the lit edges), Soft Aurora (the light behind the page), Magnet
+(the buttons that lean), Count Up and Logo Loop (the numbers and the row of
+sources on the home page)
+    https://reactbits.dev
+    Copyright (c) 2026 David Haz
+    MIT + Commons Clause License Condition v1.0
+
+    Rewritten without React, and much reduced, in web/src/scripts/ (cursor.ts,
+    glass.ts, physics.ts, aurora.ts), web/src/components/Facts.astro and
+    web/src/styles/ (live.css, glass.css, home.css). The aurora's shader is
+    theirs, cut down. Used as part of this free site, on the same terms as
+    Strands below.
+
+
+---
+
 Strands (the band a reply arrives on, in the chat)
     https://reactbits.dev/animations/strands
     Copyright (c) 2026 David Haz

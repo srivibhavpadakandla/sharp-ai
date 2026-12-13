@@ -1,0 +1,39 @@
+/* The recorded chat on the home page. Everything inside the stage is styled by
+   chat.css and sources.css; this only builds the stage. */
+.demo { border: 1px solid var(--glass-edge); border-radius: 28px; overflow: hidden; }
+.demo__bar { display: flex; align-items: stretch; justify-content: space-between; gap: 8px; padding: 10px; border-bottom: 1px solid var(--rule); }
+.demo__bar .chat-action { min-width: 5.5rem; border: 1px solid var(--glass-edge); border-radius: 99px; background: var(--glass-fill); font-size: 0.95rem; font-weight: 500; color: var(--ink); }
+.demo__bar .chat-action:hover { background: var(--ink); color: var(--paper); }
+.demo .rubber-segment { --rs-idle: 0.85; --rs-hover: 1; }
+.demo .rubber-segment__item { font-size: 0.95rem; }
+.demo .rubber-segment__item:focus-visible { outline-color: var(--accent); outline-offset: -3px; }
+
+.demo__stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; height: 34rem; }
+.demo__thread { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gutter) var(--gutter); }
+.demo__scroll { flex: 1; min-height: 0; overflow: hidden; padding-top: 1.6rem; }
+.demo .turn { margin-bottom: 1rem; animation: demo-in 0.45s var(--ease) backwards; }
+.demo .turn__you p { font-size: 1.05rem; font-weight: 500; }
+.demo .turn__prose { font-size: 1rem; }
+.demo__draft { flex: 1; min-width: 0; margin: 0; padding: 0.3rem 0; line-height: 1.5; max-height: 8rem; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.demo__draft::after { content: ''; display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -0.18em; background: var(--accent); animation: caret 1s steps(2, jump-none) infinite; }
+.demo__draft.is-empty { color: var(--ink-3); }
+.demo__draft.is-empty::after { display: none; }
+.demo__rail { border-left: 1px solid var(--rule); overflow: hidden; padding: 12px; }
+.demo__rail .src { padding: 1rem; border: 1px solid var(--glass-edge); border-radius: 20px; background: var(--glass-fill); box-shadow: var(--glass-shine); opacity: 0; transform: translateX(3rem); transition: opacity 0.35s var(--ease), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s var(--ease); }
+.demo__rail .src--active { border-color: var(--accent); }
+.demo__rail.is-in .src { opacity: 1; transform: none; }
+.demo__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1.5rem; flex-wrap: wrap; padding: 0.9rem var(--gutter); border-top: 1px solid var(--rule); }
+.demo__foot .btn { gap: 0.5rem; }
+.demo__foot p { margin: 0; font-size: 0.92rem; color: var(--ink-3); }
+@keyframes caret { from { opacity: 1; } to { opacity: 0; } }
+@keyframes demo-in { from { opacity: 0; transform: translateY(1.5rem); } }
+
+@media (max-width: 58rem) {
+  .demo__stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 12rem; height: 44rem; }
+  .demo__rail { border-left: 0; border-top: 1px solid var(--rule); }
+}
+@media (max-width: 46rem) {
+  .demo__bar .rubber-segment { flex: 1; min-width: 0; }
+  .demo .rubber-segment__item { --rs-pad: 4px; --rs-min: 0; font-size: 0.85rem; }
+  .demo__bar .chat-action { min-width: 0; }
+}

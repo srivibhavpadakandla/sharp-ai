@@ -1,0 +1,26 @@
+---
+/* What is in the index, on the home page: numbers that roll into place (after React Bits'
+   Count Up) and the sources passing by (after its Logo Loop). */
+import { CORPUS_SECTIONS, CORPUS_UPDATED, SDK_VERSION, SOURCE_NAMES } from '../lib/config';
+
+const FACTS = [
+  [CORPUS_SECTIONS.toLocaleString('en-US'), 'sections of documentation, indexed'],
+  [String(SOURCE_NAMES.length), 'sources, from Game Manual 0 to the official docs'],
+  [SDK_VERSION, `FTC SDK version, checked ${CORPUS_UPDATED}`],
+];
+const DIGITS = [...'0123456789'];
+---
+<section class="facts" aria-label="What is indexed">
+  <dl>
+    {FACTS.map(([value, label]) => (
+      <div>
+        <dt>{label}</dt>
+        <dd data-roll><span class="sr-only">{value}</span><span class="roll" aria-hidden="true">{[...value].map((c, i) =>
+          /\d/.test(c) ? <span class="roll__d" style={`--d:${c};--i:${i}`}><b>{c}</b><span>{DIGITS.map((d) => <i>{d}</i>)}</span></span> : <span style={`--i:${i}`}>{c}</span>)}</span></dd>
+      </div>
+    ))}
+  </dl>
+  <div class="belt">
+    {[false, true].map((copy) => <ul aria-hidden={copy ? 'true' : undefined}>{SOURCE_NAMES.map((name) => <li>{name}</li>)}</ul>)}
+  </div>
+</section>

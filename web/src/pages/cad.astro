@@ -1,14 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
+import Sweep from '../components/Sweep.tsx';
 import CadViewer from '../components/CadViewer.tsx';
 ---
 <Base
   title="CAD viewer — Sharp AI"
   description="View the team's exported robot CAD in the browser. Drag in a glTF or STL export from Onshape; nothing is uploaded."
 >
-  <section class="wrap prose-page">
-    <p class="eyebrow">CAD</p>
-    <h1>Look at the robot.</h1>
+  <section class="wrap page-head prose-page">
+    <h1><Sweep text="Look at" em="the robot." /></h1>
     <p class="lede">
       Export a part, an assembly or the whole robot from Onshape and look at it here,
       on our own site, without an Onshape account or a CAD install. Useful for design

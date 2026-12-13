@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {API_BASE} from '../lib/config';
 import {accessLabel, parseCorpus, parseSourceResults, safeSourceUrl, type CorpusSnapshot, type SourceResult} from '../lib/source-explorer';
+import Sweep from './Sweep';
 import './source-explorer.css';
 
 export default function SourceExplorer({snapshot}: {snapshot: CorpusSnapshot}) {
@@ -52,7 +53,7 @@ export default function SourceExplorer({snapshot}: {snapshot: CorpusSnapshot}) {
   }, []);
   const selected = corpus.sources.find((s) => s.id === source);
   return <div className="source-explorer">
-    <header className="source-explorer__intro"><p className="eyebrow">Source notebook</p><h1>Read the evidence.<br /><em>Know its limits.</em></h1>
+    <header className="source-explorer__intro page-head"><h1><Sweep text="Read the evidence." em="Know its limits." /></h1>
       <p>Search the documentation directly, compare indexed versions, and see which sources provide full text, summaries, or links.</p>
       <div className="source-explorer__snapshot" role="status"><span>{corpus.sections.toLocaleString()} sections · {corpus.sources.length} sources</span><span>Indexed {corpus.updatedAt}</span><span>SDK {corpus.sdkVersion} · Manual {corpus.manualVersion}</span></div>
       <p className="source-explorer__note">{live === 'live' ? 'Coverage read from the live service. The index is a snapshot, not a guarantee that every source is current.' : live === 'snapshot' ? 'Live coverage is unavailable. Showing the snapshot bundled with this page.' : 'Checking live coverage…'}</p>
@@ -76,6 +77,6 @@ export default function SourceExplorer({snapshot}: {snapshot: CorpusSnapshot}) {
         <p className="source-result__license">{r.license}</p><div className="source-result__links">{r.url && <a href={r.url} target="_blank" rel="noopener noreferrer">Read original section ↗</a>}<a href={`/ask/?q=${encodeURIComponent(`Explain ${r.sectionTitle || r.pageTitle} in ${r.sourceName}.`)}`}>Ask about this topic ↗</a></div>
       </div></article>)}
     </div>
-    {!searched && <section className="source-directory"><div><p className="eyebrow">Coverage directory</p><h2>What can Sharp AI read?</h2><p>Choose a source to narrow your search. Rules and library APIs should be checked against the version installed on your robot and the latest official manual.</p></div><div className="source-directory__list">{corpus.sources.map((s) => <button type="button" key={s.id} aria-pressed={source === s.id} onClick={() => {setSource(s.id); document.getElementById('source-query')?.focus();}}><span>{s.name}<small>{accessLabel(s.mode)}</small></span><strong>{s.sections.toLocaleString()}<small>sections</small></strong></button>)}</div></section>}
+    {!searched && <section className="source-directory"><div><h2>What can Sharp AI read?</h2><p>Choose a source to narrow your search. Rules and library APIs should be checked against the version installed on your robot and the latest official manual.</p></div><div className="source-directory__list">{corpus.sources.map((s) => <button type="button" key={s.id} aria-pressed={source === s.id} onClick={() => {setSource(s.id); document.getElementById('source-query')?.focus();}}><span>{s.name}<small>{accessLabel(s.mode)}</small></span><strong>{s.sections.toLocaleString()}<small>sections</small></strong></button>)}</div></section>}
   </div>;
 }

@@ -54,7 +54,7 @@
 }
 .sim__hint { font-size: 0.75rem; color: var(--ink-3); margin: 0.55rem 0 0; }
 
-.sim input[type='number'], .sim input[type='text'], .sim select, .sim__name {
+.sim input[type='number'], .sim input[type='text'], .sim select, .sim__name, .sim__chainname {
   width: 100%; min-width: 0; background: var(--paper-sunk); color: var(--ink);
   border: 1px solid var(--rule); border-radius: 7px;
   padding: 0.3rem 0.45rem; font-size: 0.8rem; font-family: var(--type-mono);

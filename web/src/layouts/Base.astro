@@ -3,6 +3,7 @@ import '../styles/global.css';
 import '../styles/glass.css';
 import '../styles/shell.css';
 import '../styles/live.css';
+import '../styles/loader.css';
 import { SITE_URL, SITE_NAME, SDK_VERSION, MANUAL_VERSION, CORPUS_SECTIONS, CORPUS_UPDATED } from '../lib/config';
 import HeaderSearch from '../components/HeaderSearch.astro';
 
@@ -35,6 +36,19 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
         }
         document.documentElement.dataset.theme = t;
       } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+      /* The loading screen: once per visit, never under reduced motion, and never
+         for longer than 7 seconds whatever goes wrong. */
+      try {
+        if (sessionStorage.getItem('arrived') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        sessionStorage.setItem('arrived', '1');
+        var root = document.documentElement;
+        root.dataset.loading = '';
+        setTimeout(function () {
+          if (root.dataset.loading !== '') return;
+          delete root.dataset.loading;
+          dispatchEvent(new Event('arrived'));
+        }, 7000);
+      } catch (e) { /* no storage: go straight to the page */ }
     })();
   </script>
   <meta charset="utf-8" />
@@ -65,6 +79,7 @@ const url = canonical || new URL(Astro.url.pathname, Astro.site ?? SITE_URL).hre
   <slot name="head" />
 </head>
 <body>
+  <div class="loader" aria-hidden="true"><canvas></canvas><p><span>0</span></p></div>
   <a class="skip" href="#main">Skip to content</a>
   {here !== '/path' && <canvas class="aurora" aria-hidden="true"></canvas>}
   <header class="nav glass">

@@ -23,8 +23,10 @@
 .scene[data-live] .scene__stage { position: sticky; top: 0; height: 100svh; min-height: 34rem; padding: 0; display: block; }
 .scene[data-live] .tiles { display: block; }
 .scene[data-live] .hero { position: absolute; inset: clamp(5rem, 11svh, 7rem) var(--gutter) auto; }
-.scene[data-live] .bot { --step: 23vw; position: absolute; left: 50%; top: 50%; width: min(50vw, 92svh); transform: translate(calc(-50% + var(--x, 0) * var(--step)), calc(-50% + var(--y, 0.31) * 100svh)) scale(var(--s, 0.92)); }
-.scene[data-live] .say { position: absolute; z-index: 2; top: 50%; left: var(--gutter); width: min(42vw, 40rem); transform: translateY(-50%); visibility: hidden; }
+.scene[data-live] .bot { --step: 23vw; position: absolute; left: 50%; top: 50%; width: min(50vw, 92svh); transform: translate(calc(-50% + var(--x, 0) * var(--step)), calc(-50% + var(--y, 0.31) * 100svh)) scale(var(--s, 0.92)); translate: 0 calc(var(--kick, 0) * 5px); }
+/* The balls fly over KG and behind the words. */
+.pollen { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.scene[data-live] .say { position: absolute; z-index: 2; top: 58%; left: var(--gutter); width: min(42vw, 40rem); transform: translateY(-50%); visibility: hidden; }
 .scene[data-live] .say--right { left: auto; right: var(--gutter); }
 .scene[data-live] .say i { opacity: min(1, var(--t, 0) * 2); color: color-mix(in srgb, var(--to) calc(var(--t, 0) * 100%), var(--sweep)); }
 

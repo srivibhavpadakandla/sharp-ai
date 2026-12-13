@@ -1,6 +1,7 @@
 import { createDrawable, createMotionPath, createTimeline, stagger, utils } from 'animejs';
 import { drawFrame, loadFrames, poseAt, type Key } from './kg';
-import { $, clamp, onScreen, still, whileVisible } from './motion';
+import { $, arrived, clamp, onScreen, still, whileVisible } from './motion';
+import type { Show } from './pollen';
 
 /* --- the scene: KG waits under the headline, then drives as you scroll ------ */
 const KEYS: Key[] = [
@@ -17,7 +18,17 @@ function runScene(scene: HTMLElement) {
   const copy = scene.querySelector<HTMLElement>('.hero')!;
   const says = [...scene.querySelectorAll<HTMLElement>('.say')].map((el) => ({ el, letters: [...el.querySelectorAll<HTMLElement>('i')] }));
   const tiles = [...scene.querySelectorAll<HTMLElement>('.tile')];
-  const began = performance.now();
+  let began = Infinity, last = performance.now(), show: Show | undefined;
+  arrived.then(async () => {
+    began = performance.now();
+    // Needs WebGL. Without it KG still drives, just with nothing to throw.
+    try { show = (await import('./pollen')).playSeason(scene.querySelector('.scene__stage')!, bot); } catch (e) { console.warn('pollen:', e); }
+  });
+  scene.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a, button, input, form')) return;
+    const r = scene.querySelector('.scene__stage')!.getBoundingClientRect();
+    show?.shootAt(e.clientX - r.left, e.clientY - r.top);
+  });
   // KG parks just under the headline block, or on the bottom edge if there is room to spare.
   let keys = KEYS, narrow = false;
   const park = () => {
@@ -44,6 +55,10 @@ function runScene(scene: HTMLElement) {
     bot.style.setProperty('--x', (pose.x - away * 3.4 * (1 - p)).toFixed(4));
     bot.style.setProperty('--y', pose.y.toFixed(4));
     bot.style.setProperty('--s', pose.s.toFixed(4));
+
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (show && t > 0.9) bot.style.setProperty('--kick', show.tick(p, { ...pose, frame: pose.frame + turn }, dt).toFixed(3));
 
     const gone = clamp(p / COPY_GONE);
     copy.style.opacity = String(1 - gone);

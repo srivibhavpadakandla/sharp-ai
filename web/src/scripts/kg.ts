@@ -20,6 +20,9 @@ export function loadFrames(step = 1): void {
   }
 }
 
+/** Share of the coarse frames that are in: enough to turn KG without gaps. */
+export const framesIn = () => images.filter((img, i) => i % 5 === 0 && img?.complete).length / (FRAMES / 5);
+
 const ready = (i: number) => images[i]?.complete && images[i].naturalWidth > 0;
 const wrap = (f: number) => ((Math.round(f) % FRAMES) + FRAMES) % FRAMES;
 

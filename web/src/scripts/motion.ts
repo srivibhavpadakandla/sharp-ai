@@ -11,3 +11,9 @@ export function whileVisible(el: Element, tick: () => void) {
   const loop = () => { tick(); id = requestAnimationFrame(loop); };
   onScreen(el, (inView) => { cancelAnimationFrame(id); if (inView) loop(); });
 }
+
+/** Resolves when the loading screen (if there is one this time) starts to open. */
+export const arrived = new Promise<void>((go) => {
+  if (document.documentElement.dataset.loading === '') addEventListener('arrived', () => go(), { once: true });
+  else go();
+});

@@ -1,7 +1,9 @@
 import './aurora';
 import './cursor';
 import './glass';
-import { $, clamp, onScreen, still, whileVisible } from './motion';
+import { $, arrived, clamp, onScreen, still, whileVisible } from './motion';
+
+if (document.documentElement.dataset.loading === '') import('./loader').catch((e) => { console.warn('loader:', e); delete document.documentElement.dataset.loading; dispatchEvent(new Event('arrived')); });
 
 /* --- header: out of the way going down, back as soon as you scroll up ------ */
 // The chat and the planner pin their toolbars under the header, so there it stays.
@@ -46,6 +48,7 @@ if (kg && !still) {
   const canvas = kg.querySelector('canvas')!;
   const { drawFrame, loadFrames } = await import('./kg');
   loadFrames(2);
+  await arrived;
   const began = performance.now();
   let aim = 0, turn = 0;
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') aim = (e.clientX / innerWidth - 0.5) * 16; });

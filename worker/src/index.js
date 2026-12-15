@@ -2,7 +2,8 @@
  * Sharp AI — the single Cloudflare Worker.
  *
  * Query flow for POST /api/ask, in order:
- *   1. Turnstile token validation
+ *   1. Turnstile token validation (or a Telemark account token, or a partner
+ *      site's server key: see partner.js)
  *   2. Per-IP rate limit (KV): 10/min, 100/day
  *   3. Reject input over MAX_QUESTION_CHARS
  *   4. KV cache lookup on the normalised question
@@ -19,6 +20,7 @@ import { normalizeLearning, readAskBody, learningQuery, tutorPlan } from './lear
 import { buildEvidence, sourceVersion, manualSnapshotNotice, isRegulatoryQuestion } from './evidence.js';
 import { corsHeaders } from './cors.js';
 import { verifyFirebaseToken } from './firebase.js';
+import { verifyPartner, partnerBearer } from './partner.js';
 import corpusInfo from './lib/corpus-info.json' with { type: 'json' };
 import { retrieve, retrieveMulti, chunksForUrl } from './retrieval.js';
 import { streamGemini, buildPrompt, createAnswerSplitter, createBeyondSanitizer, needsDepth } from './gemini.js';
@@ -226,11 +228,21 @@ async function handleAsk(request, env, ctx, { isError = false } = {}) {
   const sane = question && question.length <= maxChars;
   const early = (p) => { p.catch(() => {}); return p; };   // awaited later, or dropped on an early return
   const earlyCache = sane && !privateContext ? early(readCache(env, cacheSubject)) : null;
-  const earlyRate = sane && !body.idToken ? early(checkRateLimit(env, request, null)) : null;
+  // A partner's server is metered as that partner, never by the address it calls from.
+  const earlyRate = sane && !body.idToken && !partnerBearer(request) ? early(checkRateLimit(env, request, null)) : null;
 
   // --- 1. Who is asking -----------------------------------------------------
   let identity = null;
-  if (body.idToken) {
+  // A key in the Authorization header is a partner's own server (partner.js).
+  // A wrong key is refused outright: it never falls back to the public path,
+  // or a CAPTCHA token could be used to probe for keys.
+  const partner = await verifyPartner(env, request);
+  if (partner) {
+    if (!partner.ok) {
+      return json({ error: 'partner-auth-failed' }, { status: 403 }, cors);
+    }
+    identity = partner;
+  } else if (body.idToken) {
     identity = await verifyFirebaseToken(env, body.idToken);
     if (!identity.ok) {
       const unavailable = ['not-configured', 'jwk-unavailable'].includes(identity.reason);

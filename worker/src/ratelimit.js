@@ -34,10 +34,16 @@ export async function checkRateLimit(env, request, identity = null) {
     || '0.0.0.0';
   const id = identity?.uid ? `u:${await hashIp(identity.uid, env.FIREBASE_PROJECT_ID)}` : await hashIp(ip);
 
-  const perMin = Number(env.RATE_PER_MIN || 10);
-  const perDay = identity?.uid
-    ? Number(env.RATE_PER_DAY_SIGNED_IN || 60)
-    : Number(env.RATE_PER_DAY || 100);
+  // A partner is one pooled bucket for a whole site (partner.js), so it has its
+  // own allowance; the partner rations its own users before it calls.
+  const perMin = identity?.partner
+    ? Number(env.RATE_PER_MIN_PARTNER || env.RATE_PER_MIN || 10)
+    : Number(env.RATE_PER_MIN || 10);
+  const perDay = identity?.partner
+    ? Number(env.RATE_PER_DAY_PARTNER || 150)
+    : identity?.uid
+      ? Number(env.RATE_PER_DAY_SIGNED_IN || 60)
+      : Number(env.RATE_PER_DAY || 100);
 
   const mKey = `rl:m:${id}:${minuteKey()}`;
   const dKey = `rl:d:${id}:${dayKey()}`;

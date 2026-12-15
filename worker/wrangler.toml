@@ -80,6 +80,10 @@ AGENTIC          = "true"
 SITE_ORIGIN = "https://sharpftc.pages.dev,https://sharp-ai-8a1.pages.dev,https://telemarkfirst.github.io,https://sharpfacerobotics.github.io"
 FIREBASE_PROJECT_ID = "telemark-e9159"
 RATE_PER_DAY_SIGNED_IN = "60"
+# A partner site's own server (src/partner.js) asks with a key instead of a
+# CAPTCHA and is metered as one pooled bucket for the whole site. It costs the
+# same model calls as anyone else, so this sits well under LLM_DAILY_CEILING.
+RATE_PER_DAY_PARTNER = "150"
 REQUIRE_TURNSTILE = "true"
 
 [ai]
@@ -105,3 +109,4 @@ id = "277faf1d0d6c4be4aecafd611087ad06"
 # Secrets (never in this file):
 #   wrangler secret put GEMINI_API_KEY
 #   wrangler secret put TURNSTILE_SECRET
+#   wrangler secret put PARTNER_KEYS      (name:key[,name:key], keys of 32+ characters; see src/partner.js)
